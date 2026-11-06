@@ -57,6 +57,10 @@ def onnx_device():
         prov = ort.get_available_providers()
     except ImportError:
         return 'cpu'
+    except AttributeError as e:   # half-removed install: CPU and GPU builds share one folder
+        raise RuntimeError('onnxruntime is broken (usually after uninstalling onnxruntime with onnxruntime-gpu '
+                           'present). Fix: pip uninstall -y onnxruntime onnxruntime-gpu && '
+                           'pip install --force-reinstall --no-deps onnxruntime-gpu') from e
     if 'CUDAExecutionProvider' in prov:
         return 'cuda'
     if 'CoreMLExecutionProvider' in prov:   # Apple silicon laptop, for the non-Colab build
@@ -70,8 +74,8 @@ class RTMPoseRunner:
     name = 'rtmpose_halpe26'
 
     def __init__(self, mode='performance', device=None):
-        from rtmlib import BodyWithFeet
         self.device = device or onnx_device()
+        from rtmlib import BodyWithFeet
         if self.device == 'cpu':
             print('WARNING: RTMPose on CPU runs ~0.3 fps (the 40-minute problem). '
                   'In Colab: Runtime > Change runtime type > T4 GPU, then '

@@ -28,8 +28,9 @@ silently passing it.
 
 ## Run it
 
-Same commands in Colab or locally (`pip install -e .[pose]`; on a GPU machine swap `onnxruntime` for
-`onnxruntime-gpu`). Colab: `notebooks/colab_runner.ipynb`.
+Same commands in Colab or locally (`pip install -e .[pose]`). On a GPU machine replace the CPU build:
+`pip uninstall -y onnxruntime onnxruntime-gpu && pip install --force-reinstall --no-deps onnxruntime-gpu`
+(the two share one folder, so uninstalling only one leaves a broken install). Colab: `notebooks/colab_runner.ipynb`.
 
 ```bash
 # Task 1: keypoints for every Mendeley video (resumable)
