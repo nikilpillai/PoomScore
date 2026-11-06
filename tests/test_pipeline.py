@@ -1,0 +1,70 @@
+"""End-to-end checks on synthetic Taegeuk 1 with planted errors (each has a known right answer)."""
+import os
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from poomscore import geometry as G, score, synth  # noqa: E402
+
+FORM = score.load_form('taegeuk_1')
+ERRORS = {3: {'facing_deg': 40}, 5: {'length_fl': 2.0}, 8: {'facing': 'N'},
+          9: {'double_step': True}, 15: {'length_fl': 3.0}}
+STOPS = {12: 3.5}
+
+
+def _run(tmp_path, errors=None, stops=None, lateral=True, noise=0.6, seed=0):
+    world, truth, _, _ = synth.make_performance(FORM, errors=errors, stops=stops)
+    f = synth.write_npz(world, 'S', str(tmp_path / 'F.npz'), noise_px=noise, seed=seed)
+    l = synth.write_npz(world, 'W', str(tmp_path / 'L.npz'), noise_px=noise, seed=seed + 1) if lateral else None
+    log, rows = score.run(f, l, 'taegeuk_1', str(tmp_path / 'out' / 'r'))
+    return log, rows, truth
+
+
+def test_image_right_convention():
+    # frontal camera looks S: athlete facing N has their left (W) on image right
+    assert np.allclose(G.image_right('S'), G.vec('W'))
+    assert np.allclose(G.image_right('W'), G.vec('N'))
+
+
+def test_clean_performance_scores_full(tmp_path):
+    log, rows, _ = _run(tmp_path)
+    assert log.accuracy == 4.0, log.table()
+    assert len(rows) == 18
+    assert log.meta['cameras'] == {'frontal': 'S', 'lateral': 'W'}
+
+
+@pytest.mark.parametrize('seed', [0, 1, 2])
+def test_clean_with_more_jitter_has_no_false_alarms(tmp_path, seed):
+    log, _, _ = _run(tmp_path, noise=1.2, seed=seed)
+    assert log.accuracy == 4.0, log.table()
+
+
+def test_planted_errors_found_at_the_right_moves(tmp_path):
+    log, _, truth = _run(tmp_path, ERRORS, STOPS)
+    got = {(d.rule_id, d.hold) for d in log.deductions}
+    want = {('D01', 3), ('S02', 5), ('D02', 8), ('F02', 9), ('T03', 12), ('S01', 15)}
+    assert got == want, log.table()
+    for d in log.deductions:   # timestamp within 0.3 s of the planted hold's start
+        if d.rule_id != 'F02':
+            assert abs(d.t_start - truth[d.hold] / 30.0) < 0.3, (d.rule_id, d.t_start, truth[d.hold] / 30)
+    assert log.accuracy == pytest.approx(4.0 - (0.1 + 0.3 + 0.3 + 0.1 + 0.3 + 0.1))
+
+
+def test_single_frontal_camera_cannot_see_north_south_stances(tmp_path):
+    log, _, _ = _run(tmp_path, lateral=False)
+    # Ap-gubi holds 5/6, 11/12, 17, 18 face N or S, i.e. toward/away from the frontal camera:
+    # only width is visible, so length must be reported as unchecked (never silently passed)
+    partial = [f for f in log.flags if f.kind == 'stance_partial' and 'length_fl' in f.note]
+    assert len(partial) >= 4, log.table()
+    assert log.accuracy == 4.0
+
+
+def test_taegeuk_2_draft_config_runs_clean(tmp_path):
+    form = score.load_form('taegeuk_2')
+    world, *_ = synth.make_performance(form)
+    f = synth.write_npz(world, 'S', str(tmp_path / 'F.npz'))
+    l = synth.write_npz(world, 'W', str(tmp_path / 'L.npz'), seed=1)
+    log, rows = score.run(f, l, 'taegeuk_2', str(tmp_path / 'r'))
+    assert log.accuracy == 4.0 and len(rows) == len(form['holds']), log.table()

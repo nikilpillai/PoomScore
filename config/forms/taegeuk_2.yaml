@@ -1,0 +1,29 @@
+# Taegeuk Ee Jang. DRAFT: written from memory of the Kukkiwon sequence and NOT yet checked against the
+# Kukkiwon Textbook. Check every stance/facing/lead line before trusting its deductions.
+# Same format as taegeuk_1.yaml. No moves share a hold in this form.
+form: taegeuk_2
+name: Taegeuk Ee Jang
+movements: 18
+kihap_moves: [18]
+draft: true
+holds:
+  - {hold: 0,  moves: [junbi], stance: naranhi, lead: none, facing: N, technique: "gibon junbi", floor: [0, -0.15]}
+  - {hold: 1,  moves: [1],  stance: ap_seogi, lead: L, facing: W, technique: "arae makki", floor: [-1, 0]}
+  - {hold: 2,  moves: [2],  stance: ap_gubi,  lead: R, facing: W, technique: "momtong jireugi", floor: [-2, 0]}
+  - {hold: 3,  moves: [3],  stance: ap_seogi, lead: R, facing: E, technique: "arae makki", floor: [1, 0]}
+  - {hold: 4,  moves: [4],  stance: ap_gubi,  lead: L, facing: E, technique: "momtong jireugi", floor: [2, 0]}
+  - {hold: 5,  moves: [5],  stance: ap_seogi, lead: L, facing: N, technique: "momtong an makki", floor: [0, 0.5]}
+  - {hold: 6,  moves: [6],  stance: ap_seogi, lead: R, facing: N, technique: "momtong an makki", floor: [0, 1]}
+  - {hold: 7,  moves: [7],  stance: ap_seogi, lead: L, facing: W, technique: "arae makki", floor: [-1, 1]}
+  - {hold: 8,  moves: [8],  stance: ap_gubi,  lead: R, facing: W, technique: "ap chagi + eolgul jireugi", kick: R, floor: [-2, 1]}
+  - {hold: 9,  moves: [9],  stance: ap_seogi, lead: R, facing: E, technique: "arae makki", floor: [1, 1]}
+  - {hold: 10, moves: [10], stance: ap_gubi,  lead: L, facing: E, technique: "ap chagi + eolgul jireugi", kick: L, floor: [2, 1]}
+  - {hold: 11, moves: [11], stance: ap_seogi, lead: L, facing: N, technique: "eolgul makki", floor: [0, 1.5]}
+  - {hold: 12, moves: [12], stance: ap_seogi, lead: R, facing: N, technique: "eolgul makki", floor: [0, 2]}
+  - {hold: 13, moves: [13], stance: ap_seogi, lead: L, facing: E, technique: "momtong an makki (270 deg turn)", floor: [1, 2]}
+  - {hold: 14, moves: [14], stance: ap_seogi, lead: R, facing: W, technique: "momtong an makki", floor: [-1, 2]}
+  - {hold: 15, moves: [15], stance: ap_seogi, lead: L, facing: S, technique: "arae makki", floor: [0, 1.6]}
+  - {hold: 16, moves: [16], stance: ap_seogi, lead: R, facing: S, technique: "ap chagi + momtong jireugi", kick: R, floor: [0, 1.1]}
+  - {hold: 17, moves: [17], stance: ap_seogi, lead: L, facing: S, technique: "ap chagi + momtong jireugi", kick: L, floor: [0, 0.6]}
+  - {hold: 18, moves: [18], stance: ap_seogi, lead: R, facing: S, technique: "ap chagi + momtong jireugi (kihap)", kick: R, floor: [0, 0.1]}
+  - {hold: 19, moves: [baro], stance: naranhi, lead: none, facing: N, technique: "baro", floor: [0, -0.15]}

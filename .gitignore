@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# data stays in Drive / on disk, never in git (dataset license + size)
+videos/
+keypoints/
+*.npz
+*.mp4
+*.mov
+results/
+config/stances_calibrated.yaml
+.ipynb_checkpoints/

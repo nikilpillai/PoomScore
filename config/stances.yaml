@@ -1,0 +1,50 @@
+# Stance geometry, in the athlete's own foot lengths (fl). Heel-to-heel distance.
+#
+# STATUS: PROVISIONAL. The WT rules (Art. 16.1.2.2, Explanation #1) say a stance is a 0.1 mistake when it
+# is "not performed as explained" in the scoring guidelines, but publish no numbers. These starting values
+# come from Kukkiwon-style teaching descriptions (sources below) and MUST be
+#   1) checked against the Kukkiwon Taekwondo Textbook (stance chapter), and
+#   2) replaced by calibrate.py output from the Mendeley reference performances.
+# Every threshold that ends up in a deduction is cited in the deduction log.
+#
+# foot_per_leg: foot length / (hip->ankle leg length). Adult anthropometry puts foot ~15% of height and
+# hip->ankle ~49-50%, i.e. ~0.30. Used to turn pixels into foot lengths.
+foot_per_leg: 0.30
+
+# Measured noise floor from M0.3: still-foot jitter ~0.32% of torso for RTMPose-x. Tolerances below are
+# far larger than that, so the limit is the rule definition, not the keypoints.
+
+stances:
+  naranhi:          # parallel ready stance (Junbi / Baro)
+    length_fl: [0.0, 0.6]
+    width_fl:  [0.6, 1.6]
+    knee_deg:  [160, 181]
+  ap_seogi:         # walking stance: one natural step, legs nearly straight
+    length_fl: [1.4, 2.6]
+    width_fl:  [0.0, 0.6]
+    knee_deg:  [150, 181]
+  ap_gubi:          # front stance: long, front knee over the toes, back leg straight
+    length_fl: [3.3, 4.8]
+    width_fl:  [0.2, 0.9]
+    knee_deg:  [95, 135]
+  dwit_gubi:        # back stance: ~2 fl, L-shaped feet, back knee bent (Taegeuk 3+)
+    length_fl: [1.6, 2.6]
+    width_fl:  [0.0, 0.4]
+    knee_deg:  [140, 181]   # front knee; the back knee carries the weight
+  juchum_seogi:     # riding stance: feet ~2 fl apart side by side, both knees bent (Taegeuk 7+)
+    length_fl: [0.0, 0.5]
+    width_fl:  [1.8, 2.8]
+    knee_deg:  [100, 140]
+  beom_seogi:       # tiger stance: front heel near the back toes (Taegeuk 7+)
+    length_fl: [0.8, 1.5]
+    width_fl:  [0.0, 0.4]
+    knee_deg:  [120, 160]
+
+# How far outside the range counts as "wrong stance type" (0.3) rather than "inaccurate stance" (0.1):
+# the measurement must also sit closer to another stance's range than to the expected one.
+wrong_type_margin_fl: 0.6
+
+sources:
+  - "WT Poomsae Competition Rules & Interpretation (in force Sept 30, 2024), Art. 16.1.2.2-16.1.2.3"
+  - "Kukkiwon Taekwondo Textbook, stance definitions (to confirm numbers)"
+  - "nbtkda.com/stances (Ap-gubi ~2.5-3 fl, Juchum ~2.5 fl, Dwit-gubi ~2 fl) - secondary"

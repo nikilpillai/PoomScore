@@ -1,0 +1,13 @@
+[project]
+name = "poomscore"
+version = "0.2.0"
+description = "Rule-based Accuracy scoring of taekwondo poomsae from video, every deduction tied to a timestamp and a WT rule"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "pandas", "pyyaml", "matplotlib", "opencv-python-headless", "tqdm"]
+
+[project.optional-dependencies]
+pose = ["rtmlib", "onnxruntime"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["poomscore"]

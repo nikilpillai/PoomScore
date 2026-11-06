@@ -1,0 +1,168 @@
+# WT recognized-poomsae ACCURACY rules as machine-readable checks (Task 2).
+# Accuracy starts at 4.0. Each mistake is deducted EACH TIME it happens (Art. 16.1.2.2-16.1.2.3).
+#
+# Sources
+#   WT24  = WT Poomsae Competition Rules & Interpretation, in force Sept 30, 2024, Art. 16.1.2 (+ Explanations #1-#3)
+#   WT20  = WT Head of Team Meeting, Online 2020 WT Poomsae Championships ("Important to know" slides)
+#   REF21 = Referee meeting, Virtual Range Open Poomsae Championship 2021 (WT-based referee guide, Sec. 4)
+#   PS    = PoomScore interpretation: not worded this way in the rules; flagged in every log line
+#
+# phase: when PoomScore detects it (demo2 = Nov 30, demo3 = Feb 22, later = needs audio/3D/other)
+# camera: what a single 2D camera needs to see it
+
+points:
+  small: 0.1
+  big: 0.3
+  restart: 0.6
+
+rules:
+  # ---------- 0.1: small mistakes in an individual movement ----------
+  - id: S01
+    points: 0.1
+    name: Stance inaccurate (right stance, wrong length/width/knee bend)
+    text: "Stances (Ap-gubi, Dwit-gubi, Beom-seogi, etc.) not performed as explained in the scoring guidelines"
+    source: [WT24 Art.16 Expl#1, REF21 4.A]
+    measure: "heel-to-heel length and width in foot lengths, front-knee angle, vs config/stances.yaml"
+    camera: "length needs a side-on view; width needs a front/back view"
+    phase: demo2
+  - id: F02
+    points: 0.1
+    name: Foot moved twice in one step
+    text: "Movement of foot is twice when moving a line with stance"
+    source: [REF21 4.A]
+    measure: "count separate stepping segments of each ankle between two holds"
+    camera: any
+    phase: demo2
+  - id: D01
+    points: 0.1
+    name: Facing direction off (body not square to the line)
+    text: "PS: body orientation 25-60 degrees off the form's direction counted as an inaccurate movement"
+    source: [PS, WT24 Art.16 Expl#1]
+    measure: "hip+shoulder facing vector vs the form's compass direction"
+    camera: any (best fused across 2 views)
+    phase: demo2
+  - id: H01
+    points: 0.1
+    name: Hand technique inaccurate (makki, jireugi, chigi, etc.)
+    source: [WT24 Art.16 Expl#1, REF21 4.A]
+    measure: "wrist/elbow end position vs shoulder/solar plexus/face height"
+    phase: demo3
+  - id: K01
+    points: 0.1
+    name: Kick inaccurate (Ap-chagi, Yeop-chagi, Dollyo-chagi, ...)
+    source: [REF21 4.A]
+    measure: "ankle peak height vs hip/shoulder, knee chamber angle"
+    phase: demo3
+  - id: K02
+    points: 0.1
+    name: Dollyo-chagi does not cross the centerline
+    source: [WT20]
+    phase: demo3
+  - id: B01
+    points: 0.1
+    name: Imbalance during a movement or kick
+    source: [WT24 Art.15.1.1.3 (Balance), REF21 4.A]
+    measure: "hip sway, extra foot contact, arm flail during a single-leg phase"
+    phase: demo3
+  - id: T01
+    points: 0.1
+    name: Slow movement wrong length (5 s / 8 s)
+    source: [REF21 4.A]
+    measure: "duration of designated slow movements (not in Taegeuk 1)"
+    phase: demo3
+  - id: T02
+    points: 0.1
+    name: Stance and hand technique finish at different times
+    source: [REF21 4.A]
+    measure: "frame the feet plant vs frame the wrist stops"
+    phase: demo3
+  - id: F01
+    points: 0.1
+    name: Pivot not on the ball of the foot (ap-chuk)
+    source: [REF21 4.A, WT20]
+    measure: "heel vs toe travel during turns"
+    phase: later
+  - id: P01
+    points: 0.1
+    name: Body leaning forward or backward
+    source: [REF21 4.A]
+    measure: "trunk angle (hip center -> shoulder center) from a side-on view"
+    phase: demo3
+
+  # ---------- 0.3: big mistakes (wrong or missing action) ----------
+  - id: S02
+    points: 0.3
+    name: Wrong stance type
+    text: "e.g. Dwit-gubi performed instead of Juchum-seogi"
+    source: [WT24 Art.16 Expl#2 ex.2, REF21 4.B.3]
+    measure: "measured stance is closer to a different stance's spec than the expected one"
+    phase: demo2
+  - id: D02
+    points: 0.3
+    name: Movement made in the wrong direction
+    text: "PS: facing >60 degrees from the form's direction treated as a wrong action (WT Expl#2)"
+    source: [PS, WT24 Art.16 Expl#2]
+    phase: demo2
+  - id: T03
+    points: 0.3
+    name: Temporary stop 3 s or longer
+    text: "Temporary stop during movements (forgetting the next movement for three seconds or longer)"
+    source: [WT24 Art.16 Expl#2 ex.4, REF21 4.B.5]
+    measure: "hold duration between movements (Junbi/Baro excluded)"
+    phase: demo2
+  - id: W01
+    points: 0.3
+    name: Wrong technique (e.g. Eolgul makki instead of Arae makki; block instead of strike)
+    source: [WT24 Art.16 Expl#2 ex.1, REF21 4.B.1-2]
+    phase: demo3
+  - id: KH01
+    points: 0.3
+    name: Kihap missing or at the wrong moment
+    source: [WT24 Art.16 Expl#2 ex.3, WT20, REF21 4.B.4]
+    measure: "audio loudness spike in the expected move window"
+    phase: demo3
+  - id: E01
+    points: 0.3
+    name: Eyesight does not follow the direction of the action; high kick without looking at the foot
+    source: [WT24 Art.16 Expl#2 ex.5, WT20]
+    measure: "head yaw from nose/ears (native Halpe26 points 0-4) vs facing"
+    phase: demo3
+  - id: HK01
+    points: 0.3
+    name: Hakdari-seogi raised foot touches the ground
+    source: [WT24 Art.16 Expl#2 ex.6]
+    phase: later   # Keumgang, not Taegeuk
+  - id: J01
+    points: 0.3
+    name: Jitjjigi (stamp) without enough power and sound
+    source: [WT24 Art.16 Expl#2 ex.7]
+    phase: later
+  - id: N01
+    points: 0.3
+    name: Loud breathing noises
+    source: [WT24 Art.16 Expl#2 ex.8]
+    phase: later
+  - id: M01
+    points: 0.3
+    name: Start and end positions do not correspond
+    source: [REF21 4.B.8]
+    measure: "Junbi vs Baro foot position (exceptions: Keumgang, Jitae)"
+    phase: demo3
+  - id: R01
+    points: 0.6
+    name: Restart of the poomsae
+    source: [WT24 Art.16 Expl#3]
+    phase: later
+
+# Deductions from the FINAL score (not accuracy), WT24 Art. 16.3
+final_score:
+  - id: FS01
+    points: 0.3
+    name: Recognized poomsae over 90 seconds
+    source: [WT24 Art.10.1.1, Art.16.3.1]
+    phase: demo2
+  - id: FS02
+    points: 0.3
+    name: Crossing the boundary line
+    source: [WT24 Art.16.3.2]
+    phase: later   # needs mat calibration
