@@ -57,9 +57,16 @@ def floor_diagram(form, result, path):
             worst = max(x['points'] for x in ds)
             color, marker, _ = SEV[worst]
             ax.scatter(*p, s=170, marker=marker, color=color, edgecolor=SURFACE, linewidth=2, zorder=3)
-            txt = '  '.join(f"{x['rule_id']} -{x['points']:.1f}" for x in ds)
-            ax.annotate(f"{'/'.join(map(str, h['moves']))}: {txt}", p, xytext=(8, -16),
-                        textcoords='offset points', fontsize=8, color=INK)
+            # move number above-right like every other stop; one rule per line, centered underneath
+            ax.annotate('/'.join(map(str, h['moves'])), p, xytext=(6, 6), textcoords='offset points',
+                        fontsize=8, color=INK2)
+            txt = '\n'.join(f"{x['rule_id']} -{x['points']:.1f}" for x in ds)
+            ax.annotate(txt, p, xytext=(0, -11), textcoords='offset points', ha='center', va='top',
+                        fontsize=7.5, color=INK, linespacing=1.2)
+        elif h['hold'] in result.get('meta', {}).get('missing_holds', []):
+            ax.scatter(*p, s=60, facecolor=SURFACE, edgecolor=INK2, linewidth=1.5, zorder=2)
+            ax.annotate('/'.join(map(str, h['moves'])), p, xytext=(6, 6), textcoords='offset points',
+                        fontsize=8, color=INK2)
         else:
             ax.scatter(*p, s=60, color=INK2, edgecolor=SURFACE, linewidth=2, zorder=2)
             label = ('/'.join(map(str, h['moves'])) if isinstance(h['moves'][0], int)
@@ -69,6 +76,8 @@ def floor_diagram(form, result, path):
     for _, (color, marker, label) in SEV.items():
         ax.scatter([], [], marker=marker, color=color, s=90, label=label)
     ax.scatter([], [], color=INK2, s=40, label='no deduction')
+    if result.get('meta', {}).get('missing_holds'):
+        ax.scatter([], [], facecolor=SURFACE, edgecolor=INK2, s=40, label='stop not found (not scored)')
     ax.legend(loc='lower right', frameon=False, fontsize=8)
     top = pos[:, 1].max() + 0.9
     ax.annotate('front (judges)', xy=(0, top + 0.5), xytext=(0, top), ha='center', va='top', fontsize=9,

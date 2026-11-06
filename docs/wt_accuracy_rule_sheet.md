@@ -16,8 +16,8 @@ Machine-readable version: `config/wt_accuracy_rules.yaml` (same IDs). Every dedu
 | ID | Pts | Mistake | Source | PoomScore phase |
 |---|---|---|---|---|
 | S01 | 0.1 | Stance not as specified (Ap-gubi, Dwit-gubi, Beom-seogi, ...) | WT24 Expl #1; REF21 | **Demo 2** |
-| F02 | 0.1 | Foot moved twice when moving into a stance | REF21 | **Demo 2** |
-| D01 | 0.1 | Body 25-60 deg off the form's direction | PS (interpretation of Expl #1) | **Demo 2** |
+| F02 | 0.1 | Foot moved twice when moving into a stance | REF21 | **Demo 2, review flag only** |
+| D01 | 0.1 | Body tilted off the form's direction | PS (interpretation of Expl #1) | Demo 3 |
 | H01 | 0.1 | Hand technique not as specified (makki, jireugi, chigi, ...) | WT24 Expl #1; REF21 | Demo 3 |
 | K01 | 0.1 | Kick not as specified | REF21 | Demo 3 |
 | K02 | 0.1 | Dollyo-chagi doesn't cross the centerline | WT20 | Demo 3 |
@@ -27,7 +27,7 @@ Machine-readable version: `config/wt_accuracy_rules.yaml` (same IDs). Every dedu
 | P01 | 0.1 | Body leaning forward/backward | REF21 | Demo 3 |
 | F01 | 0.1 | Pivot not on the ball of the foot | REF21; WT20 | later |
 | S02 | 0.3 | Wrong stance (e.g. Dwit-gubi instead of Juchum-seogi) | WT24 Expl #2 ex.2 | **Demo 2** |
-| D02 | 0.3 | Movement in the wrong direction (>60 deg) | PS (interpretation of Expl #2 "wrong action") | **Demo 2** |
+| D02 | 0.3 | Movement in the wrong direction (toes >120 deg off, or stance across the line) | PS (interpretation of Expl #2 "wrong action") | **Demo 2** |
 | T03 | 0.3 | Stop of 3 s or longer (forgot the next move) | WT24 Expl #2 ex.4 | **Demo 2** |
 | W01 | 0.3 | Wrong technique (e.g. Eolgul makki instead of Arae makki) | WT24 Expl #2 ex.1 | Demo 3 |
 | KH01 | 0.3 | Kihap missing or at the wrong moment | WT24 Expl #2 ex.3 | Demo 3 (audio) |
@@ -40,7 +40,7 @@ Machine-readable version: `config/wt_accuracy_rules.yaml` (same IDs). Every dedu
 | FS01 | 0.3 (final score) | Over 90 s | WT24 Art. 10.1.1, 16.3.1 | **Demo 2** |
 | FS02 | 0.3 (final score) | Crossing the boundary line | WT24 Art. 16.3.2 | later |
 
-**PS** rows are PoomScore's reading of the rules, not WT wording. The rules give examples, not tolerances, so the angle cutoffs (25 / 60 deg) and the stance ranges in `config/stances.yaml` are provisional until they are checked against the Kukkiwon Textbook and calibrated on the Mendeley reference performances (`python -m poomscore.calibrate`).
+**PS** rows are PoomScore's reading of the rules, not WT wording. The rules give examples, not tolerances, so the direction cutoffs and the stance ranges in `config/stances.yaml` are provisional until they are checked against the Kukkiwon Textbook and calibrated on the Mendeley reference performances (`python -m poomscore.calibrate`).
 
 ## What the rules do NOT say (limits to state in the presentation)
 

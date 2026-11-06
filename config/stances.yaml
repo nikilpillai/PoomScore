@@ -4,21 +4,26 @@
 # is "not performed as explained" in the scoring guidelines, but publish no numbers. These starting values
 # come from Kukkiwon-style teaching descriptions (sources below) and MUST be
 #   1) checked against the Kukkiwon Taekwondo Textbook (stance chapter), and
-#   2) replaced by calibrate.py output from the Mendeley reference performances.
+#   2) compared with calibrate.py output from reference performances.
 # Every threshold that ends up in a deduction is cited in the deduction log.
 #
-# foot_per_leg: foot length / (hip->ankle leg length). Adult anthropometry puts foot ~15% of height and
-# hip->ankle ~49-50%, i.e. ~0.30. Used to turn pixels into foot lengths.
+# Pixels -> foot lengths: foot = 0.50 x shoulder-to-hip length (poomscore/floor.py, adult anthropometry:
+# foot ~15% of height, shoulder-to-hip ~30%). foot_per_leg is the older single-camera fallback.
 foot_per_leg: 0.30
+#
+# First real check (Mendeley Taegeuk 1-2 demonstrators, Nov 6 2026), ankle-to-ankle along the move line:
+#   ap_seogi 1.33-2.59 fl (n=24), ap_gubi 2.79-3.92 fl (n=7), front knee in ap_gubi 106-132 deg.
+# The ranges below were NOT fitted to those numbers; they are the textbook-style starting values. Width is
+# measured but not scored yet (perspective, see floor.py).
 
 # Measured noise floor from M0.3: still-foot jitter ~0.32% of torso for RTMPose-x. Tolerances below are
 # far larger than that, so the limit is the rule definition, not the keypoints.
 
 stances:
-  naranhi:          # parallel ready stance (Junbi / Baro)
-    length_fl: [0.0, 0.6]
-    width_fl:  [0.6, 1.6]
-    knee_deg:  [160, 181]
+  naranhi:          # parallel ready stance (Junbi / Baro). Feet side by side: with no move direction,
+    length_fl: [0.4, 1.4]   # "length" is the gap between the feet along their own line
+    width_fl:  [0.0, 0.6]
+    knee_deg:  [165, 181]
   ap_seogi:         # walking stance: one natural step, legs nearly straight
     length_fl: [1.4, 2.6]
     width_fl:  [0.0, 0.6]

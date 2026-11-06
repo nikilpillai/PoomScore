@@ -73,6 +73,25 @@ def find_holds(kp, fps, torso, still=STILL_FOOT_SPEED, min_hold_s=MIN_HOLD_S):
     return holds
 
 
+def foot_lift(tr, foot_px):
+    """How far the ankle is above its ground line, in foot lengths, for each frame of a step.
+
+    The ground line runs from where the foot was planted to where it lands, following the foot's
+    horizontal progress, so a camera looking down at an angle (feet nearer the lens sit lower in the image)
+    doesn't make a foot that slides on the floor look lifted.
+    """
+    ok = np.flatnonzero(np.isfinite(tr[:, 0]) & np.isfinite(tr[:, 1]))
+    if len(ok) < 2:
+        return np.full(len(tr), np.nan)
+    (x0, y0), (x1, y1) = tr[ok[0]], tr[ok[-1]]
+    if abs(x1 - x0) > 0.2 * foot_px:
+        frac = np.clip((tr[:, 0] - x0) / (x1 - x0), 0, 1)
+    else:
+        frac = np.clip((np.arange(len(tr)) - ok[0]) / max(ok[-1] - ok[0], 1), 0, 1)
+    ground = y0 + frac * (y1 - y0)
+    return (ground - tr[:, 1]) / foot_px     # image y grows downward
+
+
 def count_steps(kp, a, b, fps, torso, foot_px):
     """Number of separate steps each foot takes between frames a and b (exclusive). Returns {'l': n, 'r': n}.
 
@@ -86,13 +105,12 @@ def count_steps(kp, a, b, fps, torso, foot_px):
         v = sp[a:b, i]
         moving = v >= STILL_FOOT_SPEED
         tr = kp[a:b, J[f'{s}_ankle'], :2]
-        ok_y = np.isfinite(tr[:, 1])
-        ground_y = np.nanmax(tr[:, 1]) if ok_y.any() else np.nan   # image y grows downward
+        lift = foot_lift(tr, foot_px)
         # close short pauses that happen in the air (top of a step seen end-on)
         gap = max(1, int(round(0.25 * fps)))
         idx = np.flatnonzero(moving)
         for p0, p1 in zip(idx[:-1], idx[1:]):
-            if 1 < p1 - p0 <= gap and (ground_y - np.nanmin(tr[p0:p1, 1])) / foot_px > 0.1:
+            if 1 < p1 - p0 <= gap and np.nanmax(lift[p0:p1]) > 0.1:
                 moving[p0:p1] = True
         n, t = 0, 0
         while t < len(moving):
@@ -110,8 +128,8 @@ def count_steps(kp, a, b, fps, torso, foot_px):
             for k in range(2, len(vs) - 2):
                 if vs[k] <= vs[k - 1] and vs[k] <= vs[k + 1]:
                     left, right = vs[:k].max(), vs[k + 1:].max()
-                    lift = (ground_y - tr[s0 + k, 1]) / foot_px if np.isfinite(tr[s0 + k, 1]) else 1.0
-                    if vs[k] < 0.6 * min(left, right) and lift < 0.1:
+                    up = lift[s0 + k] if np.isfinite(lift[s0 + k]) else 1.0
+                    if vs[k] < 0.6 * min(left, right) and up < 0.1:
                         n += 1
         out[s] = n
     return out

@@ -91,10 +91,12 @@ def skeleton(feet, stance, lift=None):
     return P
 
 
-def project(P, look):
-    r = G.image_right(look)
+def project(P, look, depth_gain=0.25):
+    """Orthographic in x; in y the camera looks slightly down, so points nearer the camera sit lower."""
+    r, d = G.image_right(look), G.vec(look)
     u = CX + PX_PER_M * (P[:, 0] * r[0] + P[:, 1] * r[1])
-    v = CY - PX_PER_M * P[:, 2]
+    toward = -(P[:, 0] * d[0] + P[:, 1] * d[1])
+    v = CY - PX_PER_M * P[:, 2] + depth_gain * PX_PER_M * toward
     return np.stack([u, v, np.full(len(P), 0.95)], 1)
 
 
@@ -121,7 +123,7 @@ def make_performance(form, errors=None, fps=30.0, hold_s=0.6, move_s=0.5, stops=
             seq = [t / n for t in range(1, n + 1)]
             if double:
                 half = [0.5 * t / (n // 2) for t in range(1, n // 2 + 1)]
-                seq = half + [0.5] * int(0.12 * fps) + [0.5 + x for x in half]
+                seq = half + [0.5] * int(0.2 * fps) + [0.5 + x for x in half]
             for a in seq:
                 inter = {s: pf[s] + a * (feet[s] - pf[s]) for s in 'lr'}
                 ang0, ang1 = np.arctan2(pf['f'][1], pf['f'][0]), np.arctan2(feet['f'][1], feet['f'][0])

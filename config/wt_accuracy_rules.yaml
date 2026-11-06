@@ -30,17 +30,19 @@ rules:
     name: Foot moved twice in one step
     text: "Movement of foot is twice when moving a line with stance"
     source: [REF21 4.A]
-    measure: "count separate stepping segments of each ankle between two holds"
+    measure: "count separate placements of each foot between two holds"
     camera: any
-    phase: demo2
+    phase: demo2-review   # REVIEW flag only: real Mendeley steps show speed dips that look like double steps;
+                          # becomes a deduction once checked against deliberate double steps + a judge's marks
   - id: D01
     points: 0.1
     name: Facing direction off (body not square to the line)
     text: "PS: body orientation 25-60 degrees off the form's direction counted as an inaccurate movement"
     source: [PS, WT24 Art.16 Expl#1]
-    measure: "hip+shoulder facing vector vs the form's compass direction"
-    camera: any (best fused across 2 views)
-    phase: demo2
+    measure: "body direction vs the form's compass direction"
+    camera: 2 views
+    phase: demo3   # hips turn 30-45 deg during correct blocks, and toes/stance lines vary up to ~45 deg on
+                   # clean Mendeley moves, so a small-tilt check needs perspective-corrected widths first
   - id: H01
     points: 0.1
     name: Hand technique inaccurate (makki, jireugi, chigi, etc.)
@@ -100,8 +102,9 @@ rules:
   - id: D02
     points: 0.3
     name: Movement made in the wrong direction
-    text: "PS: facing >60 degrees from the form's direction treated as a wrong action (WT Expl#2)"
+    text: "PS: toes >120 deg from the move's direction (turned the wrong way), or the stance runs across the move's line instead of along it, treated as a wrong action (WT Expl#2)"
     source: [PS, WT24 Art.16 Expl#2]
+    measure: "toe direction (heel->toe, both feet) and stance line from front+side floor positions"
     phase: demo2
   - id: T03
     points: 0.3

@@ -12,19 +12,21 @@ flowchart LR
     V["Video<br/>frontal + lateral"] --> P["Pose model<br/>RTMPose-x Halpe26<br/>(feet: heel + toe)"]
     P --> N["Normalize<br/>torso, leg, foot length"]
     N --> H["Find holds<br/>both feet still"]
-    H --> M["Measure each hold<br/>facing · stance length/width · knee"]
-    M --> F["Fuse cameras<br/>use the view that can see it"]
-    F --> A["Align to the form<br/>config/forms/*.yaml"]
+    H --> F["Feet on the floor<br/>front cam = East-West<br/>side cam = North-South"]
+    F --> M["Measure each hold<br/>stance length · knee · toe direction"]
+    M --> A["Align to the form<br/>config/forms/*.yaml"]
     A --> R["Rule checks<br/>config/wt_accuracy_rules.yaml"]
     R --> L["Deduction log<br/>JSON · CSV · table"]
     L --> D["Demo outputs<br/>floor diagram · overlay video"]
 ```
 
-One camera can't see everything: stance **length** is only visible when the athlete is side-on to that
-camera, **width** only when facing toward/away. Taegeuk 1's Ap-gubi moves all face the front or back, so a
-frontal camera alone cannot check their length. PoomScore measures each quantity from whichever camera
-can see it and flags anything no camera could see (`stance_partial`, `stance_unmeasured`) instead of
-silently passing it.
+With a front and a side camera, each foot gets a position on the mat: the front camera's image x is its
+East-West position and the side camera's image x its North-South position (signs worked out from the
+Junbi pose and from how the two views move together). Direction comes from the **feet and toes**, not
+the hips: blocks are done with the hips turned 30-45 deg, which made hip-based facing fail on real video.
+Stance length is read from the camera that sees the stance flat on. Width is reported but not scored yet,
+because perspective in the other camera leaks length into it. With only one camera, PoomScore falls back to
+single-view measurement and flags what it couldn't see (`stance_partial`, `stance_unmeasured`).
 
 ## Run it
 
@@ -52,36 +54,41 @@ python -m pytest -q tests    # synthetic performances with planted errors
 
 | Rule | Pts | Check |
 |---|---|---|
-| S01 | 0.1 | stance length / width / front-knee angle outside the stance's range |
+| S01 | 0.1 | stance length or front-knee angle outside the stance's range |
 | S02 | 0.3 | measured stance matches a different stance type better |
-| D01 | 0.1 | body 25-60 deg off the form's direction |
-| D02 | 0.3 | body >60 deg off (movement in the wrong direction) |
-| F02 | 0.1 | foot placed twice going into a stance |
+| D02 | 0.3 | toes point >120 deg from the move's direction, or the stance runs across its line |
 | T03 | 0.3 | stop of 3 s or longer mid-form |
 | FS01 | 0.3 final | form longer than 90 s |
 
-Full rule list with sources and later phases: `docs/wt_accuracy_rule_sheet.md`.
+Review flags (shown, not scored): possible double step (F02 until validated), stop not found, extra stop,
+lead foot behind. Small direction tilts (D01) move to Demo 3. Full rule list: `docs/wt_accuracy_rule_sheet.md`.
 
 ## Status and honest limits
 
-- **Tested on synthetic data only so far.** `tests/` builds Taegeuk 1 performances with known planted
-  errors (short Ap-gubi, wrong direction, 40 deg turn, double step, 3.5 s stop, slightly short stance):
-  all six are found at the right moves and a clean performance scores 4.0 with no false alarms, including
-  at 2x the measured keypoint jitter. Real-video numbers come from the Colab run.
-- **Stance ranges are provisional** (`config/stances.yaml`): WT publishes no lengths. Check against the
-  Kukkiwon Textbook, then calibrate on the Mendeley demonstrators.
-- **Form configs:** Taegeuk 1 only. Taegeuk 2-8 need `config/forms/taegeuk_N.yaml` (same format) before
-  they can be scored; extraction already covers all eight.
-- Assumes the athlete faces the front during Junbi to work out which way each camera looks; override with
-  `--frontal-look S --lateral-look W` if that's wrong.
-- Pose models can swap left/right when the athlete faces away; `camera_disagree` flags catch the cases
-  where the two views contradict each other.
+- **Real video (Mendeley demonstrators, Nov 6):** first version scored them 0.7 and 1.3 / 4.0, all false
+  alarms (hip-based facing, double-step counting across both feet, wrong foot-length scale). After
+  switching to floor positions from both cameras: **Taegeuk 1 = 3.8, Taegeuk 2 = 3.9.** The three
+  remaining deductions are borderline short stances (Ap-gubi 2.8-3.0 fl vs 3.3 minimum, one Ap-seogi 1.33
+  vs 1.4); whether those are real is for a judge to say. Toes matched the form's direction on all 35
+  stances, which also checks the floor calibration and both form files.
+- **This is not validation yet.** A demonstrator scoring ~4.0 only shows few false alarms. Showing the
+  system catches real mistakes needs videos with deliberate, logged errors marked by a certified judge.
+  Synthetic tests (`tests/`) cover that for now: planted short stance, wrong stance, two kinds of wrong
+  direction, 3.5 s stop and double step are all caught at the right moves.
+- **Stance ranges are provisional** (`config/stances.yaml`): WT publishes no lengths. They are textbook-style
+  values, not fitted to the demonstrators. Check against the Kukkiwon Textbook; `calibrate.py` can then set
+  them from reference performances.
+- **Form configs:** Taegeuk 1, plus a draft Taegeuk 2 (its directions matched the demonstrator's toes on
+  every stance, but check it against the textbook). Taegeuk 3-8 need `config/forms/taegeuk_N.yaml`.
+- Fluid demonstrators sometimes don't stop between moves (Taegeuk 1 move 17, Taegeuk 2 moves 9 and 14):
+  those are flagged `missing_hold` and not scored.
+- Assumes the athlete faces the front during Junbi to orient the cameras.
 
 ## Layout
 
 ```
-poomscore/   extract.py  score.py  geometry.py  segment.py  deductions.py  report.py  calibrate.py  synth.py
-config/      wt_accuracy_rules.yaml  stances.yaml  forms/taegeuk_1.yaml
+poomscore/   extract.py  score.py  floor.py  geometry.py  segment.py  deductions.py  report.py  calibrate.py  synth.py
+config/      wt_accuracy_rules.yaml  stances.yaml  forms/taegeuk_1.yaml  forms/taegeuk_2.yaml
 docs/        wt_accuracy_rule_sheet.md  competition_video.md  figures/
 scripts/     get_clips.py  clips.csv
 notebooks/   colab_runner.ipynb
