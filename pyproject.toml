@@ -1,13 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "poomscore"
 version = "0.2.0"
 description = "Rule-based Accuracy scoring of taekwondo poomsae from video, every deduction tied to a timestamp and a WT rule"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Nikil Pillai"}]
 requires-python = ">=3.10"
+keywords = ["taekwondo", "poomsae", "pose-estimation", "computer-vision", "sports-analytics"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
 dependencies = ["numpy", "scipy", "pandas", "pyyaml", "matplotlib", "opencv-python-headless", "tqdm"]
 
 [project.optional-dependencies]
 pose = ["rtmlib", "onnxruntime"]
 dev = ["pytest"]
 
+[project.urls]
+Repository = "https://github.com/<your-username>/poomscore"
+
 [tool.setuptools]
 packages = ["poomscore"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use PoomScore, please cite it as below."
+title: "PoomScore: Rule-based Accuracy scoring of taekwondo poomsae from video"
+type: software
+authors:
+  - family-names: Pillai
+    given-names: Nikil
+    affiliation: "Thomas Jefferson High School for Science and Technology"
+version: 0.2.0
+date-released: 2026-11-11
+license: MIT
+repository-code: "https://github.com/<your-username>/poomscore"
+keywords:
+  - taekwondo
+  - poomsae
+  - pose estimation
+  - computer vision
+  - sports judging

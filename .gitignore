@@ -10,3 +10,4 @@ keypoints/
 results/
 config/stances_calibrated.yaml
 .ipynb_checkpoints/
+*.egg-info/
