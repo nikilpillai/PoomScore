@@ -97,21 +97,21 @@ rules:
     name: Wrong stance type
     text: "e.g. Dwit-gubi performed instead of Juchum-seogi"
     source: [WT24 Art.16 Expl#2 ex.2, REF21 4.B.3]
-    measure: "measured stance is closer to a different stance's spec than the expected one"
+    measure: "measurement falls fully inside a different stance's ranges and far outside the expected one"
     phase: demo2
   - id: D02
     points: 0.3
     name: Movement made in the wrong direction
     text: "PS: toes >120 deg from the move's direction (turned the wrong way), or the stance runs across the move's line instead of along it, treated as a wrong action (WT Expl#2)"
     source: [PS, WT24 Art.16 Expl#2]
-    measure: "toe direction (heel->toe, both feet) and stance line from front+side floor positions"
+    measure: "toe direction (heel->toe, both feet seen whole) AND foot order must agree; or stance across the line"
     phase: demo2
   - id: T03
     points: 0.3
     name: Temporary stop 3 s or longer
     text: "Temporary stop during movements (forgetting the next movement for three seconds or longer)"
     source: [WT24 Art.16 Expl#2 ex.4, REF21 4.B.5]
-    measure: "hold duration between movements (Junbi/Baro excluded)"
+    measure: "hold duration between movements (Junbi/Baro excluded; slow movements get slow_s + 3 s)"
     phase: demo2
   - id: W01
     points: 0.3

@@ -1,0 +1,9 @@
+form,stops_scored,textbook,textbook_n,loo,loo_n,loo_rules
+taegeuk_1,15,3.8,2,4.0,0,
+taegeuk_2,17,3.8,2,4.0,0,
+taegeuk_3,18,3.6,4,4.0,0,
+taegeuk_4,12,3.1,5,3.8,2,S01@2 S01@12
+taegeuk_5,15,2.8,6,3.5,3,D02@9 S01@16 S01@17
+taegeuk_6,17,3.2,4,4.0,0,
+taegeuk_7,21,2.1,13,2.7,9,S01@1 S01@2 S01@3 S01@11 S01@15 S02@16 S02@17 S01@18 S01@25
+taegeuk_8,20,2.0,12,3.8,2,S01@7 S01@8

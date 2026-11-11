@@ -1,0 +1,19 @@
+Data__video__Taegeuk_4th__Frontal__4th_Frontal | taegeuk_4 | Accuracy 3.1 / 4.0
+    time  move    rule   pts  what
+ 0:03.87  2       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 0.14 foot lengths (range 3.3-4.8); knee 157.21 deg knee (range 95-135)
+ 0:07.43  5       S02   -0.3  Wrong stance type: ap_gubi expected, measured stance looks like dwit_gubi
+ 0:14.93  9       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): dwit_gubi length 1.25 foot lengths (range 1.6-2.6)
+ 0:19.93  12      S02   -0.3  Wrong stance type: dwit_gubi expected, measured stance looks like beom_seogi
+ 0:21.60  13      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 3.25 foot lengths (range 3.3-4.8)
+   0.00s  REVIEW  missing_hold: no stance found for moves [1] (dwit_gubi facing W)
+   2.40s  REVIEW  double_step: moves 2: one foot may have been placed 3 times (F02 -0.1 if confirmed)
+   0.00s  REVIEW  missing_hold: no stance found for moves [3] (dwit_gubi facing E)
+   4.23s  REVIEW  double_step: moves 4: one foot may have been placed 3 times (F02 -0.1 if confirmed)
+  13.57s  REVIEW  extra_hold: stop at 13.57s (0.33s) matches no movement: hesitation or extra step?
+  14.07s  REVIEW  feet_out_of_view: moves 7/8: ankles out of frame or unclear in 100% of the stop; not scored
+  17.87s  REVIEW  feet_out_of_view: moves 11: ankles out of frame or unclear in 92% of the stop; not scored
+  20.43s  REVIEW  double_step: moves 13: one foot may have been placed 3 times (F02 -0.1 if confirmed)
+   0.00s  REVIEW  missing_hold: no stance found for moves [17, 18] (ap_seogi facing W)
+  26.23s  REVIEW  extra_hold: stop at 26.23s (1.10s) matches no movement: hesitation or extra step?
+  25.60s  REVIEW  double_step: moves 19: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  28.80s  REVIEW  double_step: moves 20: one foot may have been placed 2 times (F02 -0.1 if confirmed)

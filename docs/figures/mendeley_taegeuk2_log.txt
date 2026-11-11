@@ -1,11 +1,12 @@
-Data__video__Taegeuk_2nd__Frontal__2nd_Frontal | taegeuk_2 | Accuracy 3.9 / 4.0
+Data__video__Taegeuk_2nd__Frontal__2nd_Frontal | taegeuk_2 | Accuracy 3.8 / 4.0
     time  move    rule   pts  what
  0:02.93  2       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 2.95 foot lengths (range 3.3-4.8)
-   3.33s  REVIEW  double_step: moves 3: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+ 0:20.47  15      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_seogi length 2.61 foot lengths (range 1.4-2.6)
+   3.37s  REVIEW  double_step: moves 3: one foot may have been placed 2 times (F02 -0.1 if confirmed)
    5.77s  REVIEW  double_step: moves 5: one foot may have been placed 2 times (F02 -0.1 if confirmed)
-   0.00s  REVIEW  missing_hold: no stance found for moves [9] (ap_seogi facing E)
+  11.30s  REVIEW  double_step: moves 9: one foot may have been placed 2 times (F02 -0.1 if confirmed)
   14.70s  REVIEW  double_step: moves 11: one foot may have been placed 2 times (F02 -0.1 if confirmed)
-  17.10s  REVIEW  double_step: moves 13: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  17.13s  REVIEW  double_step: moves 13: one foot may have been placed 2 times (F02 -0.1 if confirmed)
    0.00s  REVIEW  missing_hold: no stance found for moves [14] (ap_seogi facing W)
-  19.37s  REVIEW  extra_hold: stop at 19.37s (0.27s) matches no movement: hesitation or extra step?
+  19.17s  REVIEW  extra_hold: stop at 19.17s (0.47s) matches no movement: hesitation or extra step?
   18.57s  REVIEW  double_step: moves 15: one foot may have been placed 4 times (F02 -0.1 if confirmed)

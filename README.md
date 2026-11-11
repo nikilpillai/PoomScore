@@ -27,18 +27,28 @@ Senior research project, Computer Systems Research Lab, Thomas Jefferson High Sc
 
 YOLO26 tracks kicks best but has no foot points, and stances are mostly feet, so RTMPose-x was chosen.
 
-**Scoring reference performances.** Demonstrators from a public dataset should lose almost nothing:
+**Scoring reference performances: all eight Taegeuk forms.** Demonstrators from a public dataset should lose
+almost nothing. Each form is scored with the textbook stance ranges, and with ranges learned from the *other
+seven* forms only (leave-one-form-out, so no demonstrator is graded against its own measurements):
 
-| | First version | Current |
-|---|---|---|
-| Taegeuk 1 | 0.7 / 4.0 | **3.8 / 4.0** |
-| Taegeuk 2 | 1.3 / 4.0 | **3.9 / 4.0** |
+| | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8 |
+|---|---|---|---|---|---|---|---|---|
+| Stops scored | 15/16 | 17/18 | 18/20 | 12/17 | 15/20 | 17/19 | 21/22 | 20/23 |
+| Textbook ranges | 3.8 | 3.8 | 3.6 | 3.1 | 2.8 | 3.2 | 2.1 | 2.0 |
+| **Learned ranges** | **4.0** | **4.0** | **4.0** | **3.8** | **3.5** | **4.0** | **2.7** | **3.8** |
 
-The first version judged direction from the hips, which turn 30-45° during correct blocks, so almost every move was flagged. The current version places both feet on the floor using two cameras and reads direction from the toes. The remaining deductions are front stances measured just under the minimum length ([log](docs/figures/mendeley_taegeuk1_log.txt)).
+Learned ranges cut deductions on clean performances from 48 to 16 over 135 stops. Most of what's left is in
+Taegeuk 7, whose tiger, cross, closed and riding stances barely appear in other forms, so their ranges can't be
+learned yet. Stance length is measured to about ±0.4-0.5 foot lengths (robust SD), enough to tell a walking stance
+from a front stance, not yet enough to catch a front stance that is slightly short. Full write-up:
+[`docs/results_mendeley_taegeuk_1-8.md`](docs/results_mendeley_taegeuk_1-8.md).
 
-<p align="center"><img src="docs/figures/mendeley_taegeuk1_floor.png" width="460" alt="Taegeuk 1 floor pattern with each stance marked; two stances carry a -0.1 stance deduction."></p>
+<p align="center"><img src="docs/figures/mendeley_all_floor.png" width="860" alt="Floor diagrams of Taegeuk 1 to 8 with every stop marked: deductions as orange triangles or red crosses, stops whose feet were out of camera view as hollow squares."></p>
 
-**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction and a stop of over 3 seconds at the right movements (`tests/`). The real test, recorded performances with deliberate mistakes marked blind by a certified judge, is next.
+The first version judged direction from the hips, which turn 30-45° during correct blocks, and scored Taegeuk 1
+at 0.7. PoomScore now places both feet on the floor with two cameras and reads direction from the toes.
+
+**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction, a too-narrow riding stance and a stop of over 3 seconds at the right movements, and doesn't count a deliberate slow movement as a stop (`tests/`, 21 tests). The real test, recorded performances with deliberate mistakes marked blind by a certified judge, is next.
 
 ## How it works
 
@@ -62,10 +72,10 @@ flowchart LR
 
 | Rule | Points | Check | Status |
 |---|---|---|---|
-| S01 | 0.1 | stance length or front-knee angle outside range | scored |
-| S02 | 0.3 | wrong stance type | scored |
-| D02 | 0.3 | movement in the wrong direction | scored |
-| T03 | 0.3 | stop of 3 s or longer | scored |
+| S01 | 0.1 | stance length (riding stance: width) or knee angle outside range; 9 stance types | scored |
+| S02 | 0.3 | wrong stance type: measurement falls inside another stance's ranges | scored |
+| D02 | 0.3 | wrong direction: both feet's toes and the foot order agree | scored |
+| T03 | 0.3 | stop of 3 s or longer (slow movements excepted) | scored |
 | FS01 | 0.3 | form over 90 s (final score) | scored |
 | F02 | 0.1 | foot placed twice into a stance | review flag |
 | H01, K01, B01, KH01, E01 | 0.1-0.3 | hands, kicks, balance, kihap, eyesight | planned |
@@ -86,6 +96,9 @@ python -m poomscore.extract --video-dir videos/ --out-dir keypoints/
 # score every front/side pair that has a form file
 python -m poomscore.score --kp-dir keypoints/ --out results/
 
+# false-alarm check on reference performances: textbook vs leave-one-form-out learned ranges
+python -m poomscore.calibrate --loo --kp-dir keypoints/ --out results/
+
 # floor diagram + overlay video
 python -m poomscore.report --result results/taegeuk_1.json --kp <front .npz> --video <front .mp4> --out results/taegeuk_1
 ```
@@ -96,8 +109,9 @@ Google Colab: [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Fo
 
 - [x] Pose model comparison (Oct 2026)
 - [x] WT accuracy rule sheet, keypoints for Taegeuk 1-8, stance and direction checks (Nov 2026)
+- [x] Form files for Taegeuk 1-8 (drafts, checked against reference video), leave-one-form-out calibration (Nov 2026)
 - [ ] Own recordings with deliberate, logged mistakes, judged blind by a certified instructor
-- [ ] Form files for Taegeuk 3-8; World Championships footage
+- [ ] Check form files against the Kukkiwon Textbook; World Championships footage
 - [ ] Hand techniques, kick height, balance, kihap (audio) (Feb 2027)
 - [ ] Compare with official judging panels: judge-vs-judge and judge-vs-model agreement (Apr 2027)
 
@@ -106,14 +120,16 @@ Google Colab: [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Fo
 - WT publishes no stance lengths or angle tolerances. The ranges in [`config/stances.yaml`](config/stances.yaml) are provisional, and every deduction cites the threshold it used.
 - A reference performance scoring about 4.0 shows few false alarms, not that real mistakes are caught. That needs judged recordings (roadmap).
 - Floor positions need two synchronized cameras. With one camera, stances seen end-on are flagged as unmeasured rather than passed.
+- Camera distance matters: on the reference videos the athlete gets so close to the front camera that the feet leave the frame at the far end of the pattern. Those 8 stops are reported as not scored; another 12 of 155 stops were too brief to find (some under 0.15 s).
+- Form files for Taegeuk 3-8 are drafts written from published move lists and checked against one reference performance each, not yet against the Kukkiwon Textbook.
 - Accuracy is 4 of 10 points. Presentation has no written criteria and is out of scope for rule-based scoring.
 
 ## Repository layout
 
 ```
 poomscore/   extract · score · floor · geometry · segment · deductions · report · calibrate · synth
-config/      wt_accuracy_rules.yaml · stances.yaml · forms/
-docs/        rule sheet · competition footage notes · figures
+config/      wt_accuracy_rules.yaml · stances.yaml · forms/ (Taegeuk 1-8)
+docs/        rule sheet · results on Taegeuk 1-8 · competition footage notes · figures
 notebooks/   Colab runner
 scripts/     competition clip downloader
 tests/       synthetic performances with planted errors

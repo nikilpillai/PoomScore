@@ -1,7 +1,5 @@
 Data__video__Taegeuk_1st__Frontal__1st_Frontal | taegeuk_1 | Accuracy 3.8 / 4.0
     time  move    rule   pts  what
  0:06.03  5/6     S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 2.79 foot lengths (range 3.3-4.8)
- 0:16.80  14      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_seogi length 1.33 foot lengths (range 1.4-2.6)
-   9.57s  REVIEW  double_step: moves 9: one foot may have been placed 2 times (F02 -0.1 if confirmed)
-   0.00s  REVIEW  missing_hold: no stance found for moves [17] (ap_gubi facing S)
-  20.87s  REVIEW  double_step: moves 18: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+ 0:21.53  17      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 2.71 foot lengths (range 3.3-4.8); knee 148.21 deg knee (range 95-135)
+  16.80s  REVIEW  feet_out_of_view: moves 14: ankles out of frame or unclear in 100% of the stop; not scored

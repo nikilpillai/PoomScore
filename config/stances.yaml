@@ -11,6 +11,9 @@
 # foot ~15% of height, shoulder-to-hip ~30%). foot_per_leg is the older single-camera fallback.
 foot_per_leg: 0.30
 #
+# Ranges for dwit_gubi, beom_seogi, juchum_seogi, moa_seogi, oen_seogi and kkoa_seogi are first drafts
+# from the same teaching descriptions, added Nov 11 2026 with the Taegeuk 3-8 form files. Not checked yet.
+#
 # First real check (Mendeley Taegeuk 1-2 demonstrators, Nov 6 2026), ankle-to-ankle along the move line:
 #   ap_seogi 1.33-2.59 fl (n=24), ap_gubi 2.79-3.92 fl (n=7), front knee in ap_gubi 106-132 deg.
 # The ranges below were NOT fitted to those numbers; they are the textbook-style starting values. Width is
@@ -20,9 +23,21 @@ foot_per_leg: 0.30
 # far larger than that, so the limit is the rule definition, not the keypoints.
 
 stances:
-  naranhi:          # parallel ready stance (Junbi / Baro). Feet side by side: with no move direction,
+  # line: along  = the feet lie on the move's line (default); length = along it, width = across it
+  # line: across = the feet lie across the facing direction (Juchum-seogi); its main dimension is width
+  # line: none   = feet side by side or together with no move line (Naranhi, Moa); length = the gap
+  # scored       = which measures can cost points (default: length_fl, knee_deg; see score.py)
+  # toes: false  = toe direction is not a reliable sign of facing for this stance (no D02 from toes)
+  # knee_deg is the SMALLEST of the two knee angles in the 2D view where the leg is seen in profile.
+  naranhi:          # parallel ready stance (Junbi / Baro; mid-form in Taegeuk 6). Feet one foot-width apart
+    line: none
     length_fl: [0.4, 1.4]   # "length" is the gap between the feet along their own line
     width_fl:  [0.0, 0.6]
+    knee_deg:  [165, 181]
+  moa_seogi:        # closed stance, feet together (Taegeuk 7 bo-jumeok)
+    line: none
+    length_fl: [0.0, 0.6]
+    width_fl:  [0.0, 0.5]
     knee_deg:  [165, 181]
   ap_seogi:         # walking stance: one natural step, legs nearly straight
     length_fl: [1.4, 2.6]
@@ -32,18 +47,32 @@ stances:
     length_fl: [3.3, 4.8]
     width_fl:  [0.2, 0.9]
     knee_deg:  [95, 135]
-  dwit_gubi:        # back stance: ~2 fl, L-shaped feet, back knee bent (Taegeuk 3+)
+  dwit_gubi:        # back stance: L-shaped feet, weight on the bent back leg (Taegeuk 3+)
     length_fl: [1.6, 2.6]
     width_fl:  [0.0, 0.4]
-    knee_deg:  [140, 181]   # front knee; the back knee carries the weight
-  juchum_seogi:     # riding stance: feet ~2 fl apart side by side, both knees bent (Taegeuk 7+)
-    length_fl: [0.0, 0.5]
+    knee_deg:  [110, 165]   # the bent BACK knee is the smaller angle
+  beom_seogi:       # tiger stance: front heel raised, front foot about one foot length ahead (Taegeuk 7-8)
+    length_fl: [0.8, 1.6]
+    width_fl:  [0.0, 0.4]
+    knee_deg:  [110, 160]
+  juchum_seogi:     # riding stance: feet ~2 foot lengths apart side by side, both knees bent (Taegeuk 7)
+    line: across
+    scored: [width_fl, knee_deg]   # across-the-facing width lies flat in one camera, so it is the reliable one
+    length_fl: [0.0, 0.6]
     width_fl:  [1.8, 2.8]
     knee_deg:  [100, 140]
-  beom_seogi:       # tiger stance: front heel near the back toes (Taegeuk 7+)
-    length_fl: [0.8, 1.5]
-    width_fl:  [0.0, 0.4]
-    knee_deg:  [120, 160]
+  oen_seogi:        # left/right stance (Taegeuk 5 me-jumeok): one foot length apart, front foot turned 90 deg.
+    toes: false     # lead says which foot (L = oen-seogi, R = oreun-seogi); the feet point different ways
+    length_fl: [0.6, 1.6]
+    width_fl:  [0.0, 0.6]
+    knee_deg:  [160, 181]
+  kkoa_seogi:       # cross stance: one foot hooked behind/in front of the other (Taegeuk 5, 7, 8)
+    toes: false
+    line: none
+    scored: [knee_deg]       # the feet nearly overlap, so no length is meaningful
+    length_fl: [0.0, 1.3]
+    width_fl:  [0.0, 1.0]
+    knee_deg:  [95, 165]
 
 # How far outside the range counts as "wrong stance type" (0.3) rather than "inaccurate stance" (0.1):
 # the measurement must also sit closer to another stance's range than to the expected one.

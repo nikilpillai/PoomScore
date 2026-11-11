@@ -1,0 +1,41 @@
+# Taegeuk Pal Jang. DRAFT, same format as taegeuk_1.yaml.
+# Sequence: Yong Gi Taekwondo move list (.../poomse/pal-jang), cross-checked against the Mendeley demonstrator
+# (Nov 11 2026) where the feet were in view. That page names Dwit-gubi by the BACK foot ("right back stance" =
+# left foot in front); leads below are the front foot. Points the video decided:
+#   moves 5-8 (mountain block + slow pulling uppercut): 5 faces W with the right foot in front, 6 pivots to
+#   face E, 7 mirrors 5 after a cross step, 8 pivots back to W;
+#   moves 9-11 face N and move back toward the start (the front-camera image shrinks).
+# Moves 6 and 8 are slow (the demonstrator holds them 4.8 s and 5.7 s). On the Mendeley video the athlete is so
+# close to the frontal camera during moves 3-9 that the feet are out of frame; those stops are not scored.
+# `floor` is schematic (x=0.35: the trip back down the center line, drawn beside the trip up).
+form: taegeuk_8
+name: Taegeuk Pal Jang
+movements: 27
+kihap_moves: [3, 19]
+draft: true
+holds:
+  - {hold: 0,  moves: [junbi], stance: naranhi, lead: none, facing: N, technique: "gibon junbi", floor: [0, -0.15]}
+  - {hold: 1,  moves: [1],  stance: dwit_gubi, lead: L, facing: N, technique: "kodureo momtong bakkat makki", floor: [0, 0.5]}
+  - {hold: 2,  moves: [2],  stance: ap_gubi,   lead: L, facing: N, technique: "momtong baro jireugi", floor: [0, 0.85]}
+  - {hold: 3,  moves: [3],  stance: ap_gubi,   lead: L, facing: N, technique: "dubal dangseong ap chagi, jump + momtong an makki + dubeon jireugi (kihap)", kick: R, jump: true, floor: [0, 1.5]}
+  - {hold: 4,  moves: [4],  stance: ap_gubi,   lead: R, facing: N, technique: "momtong bandae jireugi", floor: [0, 2]}
+  - {hold: 5,  moves: [5],  stance: ap_gubi,   lead: R, facing: W, technique: "oesanteul makki (270 deg turn)", floor: [1, 2]}
+  - {hold: 6,  moves: [6],  stance: ap_gubi,   lead: L, facing: E, technique: "dangkyeo teok jireugi (slow, pivot)", slow_s: 5, floor: [1.5, 2]}
+  - {hold: 7,  moves: [7],  stance: ap_gubi,   lead: L, facing: E, technique: "ap kkoa seogi step + oesanteul makki", floor: [-1, 2]}
+  - {hold: 8,  moves: [8],  stance: ap_gubi,   lead: R, facing: W, technique: "dangkyeo teok jireugi (slow, pivot)", slow_s: 5, floor: [-1.5, 2]}
+  - {hold: 9,  moves: [9],  stance: dwit_gubi, lead: L, facing: N, technique: "sonnal momtong makki", floor: [0.35, 1.7]}
+  - {hold: 10, moves: [10], stance: ap_gubi,   lead: L, facing: N, technique: "momtong baro jireugi", floor: [0.35, 1.9]}
+  - {hold: 11, moves: [11], stance: beom_seogi, lead: R, facing: N, technique: "ap chagi, foot set back + batangson momtong makki", kick: R, floor: [0.35, 1.4]}
+  - {hold: 12, moves: [12], stance: beom_seogi, lead: L, facing: W, technique: "sonnal momtong makki", floor: [-1, 1]}
+  - {hold: 13, moves: [13], stance: ap_gubi,   lead: L, facing: W, technique: "ap chagi + momtong baro jireugi", kick: L, floor: [-2, 1]}
+  - {hold: 14, moves: [14], stance: beom_seogi, lead: L, facing: W, technique: "batangson momtong makki", floor: [-1.5, 1]}
+  - {hold: 15, moves: [15], stance: beom_seogi, lead: R, facing: E, technique: "sonnal momtong makki (270 deg turn)", floor: [1, 1]}
+  - {hold: 16, moves: [16], stance: ap_gubi,   lead: R, facing: E, technique: "ap chagi + momtong baro jireugi", kick: R, floor: [2, 1]}
+  - {hold: 17, moves: [17], stance: beom_seogi, lead: R, facing: E, technique: "batangson momtong makki", floor: [1.5, 1]}
+  - {hold: 18, moves: [18], stance: dwit_gubi, lead: R, facing: S, technique: "kodureo arae makki", floor: [0.35, 0.6]}
+  - {hold: 19, moves: [19], stance: ap_gubi,   lead: R, facing: S, technique: "ap chagi + twio ap chagi + momtong an makki + dubeon jireugi (kihap)", kick: R, jump: true, floor: [0.35, 0.1]}
+  - {hold: 20, moves: [20], stance: dwit_gubi, lead: L, facing: W, technique: "hansonnal momtong bakkat makki (270 deg turn)", floor: [-1, 0]}
+  - {hold: 21, moves: [21, 22, 23], stance: ap_gubi, lead: L, facing: W, technique: "palkup dollyo chigi + deungjumeok ap chigi + momtong bandae jireugi", floor: [-2, 0]}
+  - {hold: 22, moves: [24], stance: dwit_gubi, lead: R, facing: E, technique: "hansonnal momtong bakkat makki (pivot)", floor: [1, 0]}
+  - {hold: 23, moves: [25, 26, 27], stance: ap_gubi, lead: R, facing: E, technique: "palkup dollyo chigi + deungjumeok ap chigi + momtong bandae jireugi", floor: [2, 0]}
+  - {hold: 24, moves: [baro], stance: naranhi, lead: none, facing: N, technique: "baro", floor: [0, -0.15]}

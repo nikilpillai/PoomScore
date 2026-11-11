@@ -12,8 +12,15 @@ from .joints import J
 FOOT = 0.26                 # m
 THIGH, SHIN = 0.45, 0.42
 HIP_W, SH_W = 0.30, 0.40
-STANCE_M = {'naranhi': (0.0, 0.30), 'ap_seogi': (2.0 * FOOT, 0.05), 'ap_gubi': (4.0 * FOOT, 0.12)}
-PX_PER_M, CX, CY = 300.0, 960.0, 950.0
+# (length along the move, width across it) in metres, ankle to ankle; Juchum-seogi is measured across
+STANCE_M = {'naranhi': (0.0, 0.30), 'moa_seogi': (0.0, 0.08), 'ap_seogi': (2.0 * FOOT, 0.05),
+            'ap_gubi': (4.0 * FOOT, 0.12), 'dwit_gubi': (2.1 * FOOT, 0.0), 'beom_seogi': (1.2 * FOOT, 0.0),
+            'juchum_seogi': (0.0, 2.3 * FOOT), 'oen_seogi': (1.1 * FOOT, 0.0), 'kkoa_seogi': (0.5 * FOOT, 0.12)}
+FEET_SIDE_BY_SIDE = ('naranhi', 'moa_seogi', 'juchum_seogi')
+# knee angle (deg) the bent leg should show; None = legs as straight as the stance allows
+KNEE_TARGET = {'beom_seogi': 135, 'juchum_seogi': 120, 'kkoa_seogi': 120, 'dwit_gubi': 140}
+BACK_FOOT_TURN = {'dwit_gubi': 90, 'oen_seogi': 90}   # default 30 deg
+PX_PER_M, CX, CY = 300.0, 960.0, 600.0   # CY: feet stay inside a 1080-px frame up to 6 m from Junbi
 
 
 def right_of(f):
@@ -29,13 +36,18 @@ def place_feet(prev, hold, errors):
         f = np.array([c * f[0] - s * f[1], s * f[0] + c * f[1]])
     length, width = STANCE_M[hold['stance']]
     length = e.get('length_fl', length / FOOT) * FOOT
+    width = e.get('width_fl', width / FOOT) * FOOT
     rgt = right_of(f)
-    if hold['stance'] == 'naranhi':
+    if hold['stance'] in FEET_SIDE_BY_SIDE:
         c = (prev['l'] + prev['r']) / 2 if prev else np.zeros(2)
+        if hold['stance'] == 'juchum_seogi' and prev:   # step out sideways from the previous stance
+            c = c + f * 0.5 * FOOT
         return {'l': c - rgt * width / 2, 'r': c + rgt * width / 2, 'f': f, 'lead': None}
     lead = hold['lead'].lower()
     back = 'r' if lead == 'l' else 'l'
     side = -1 if lead == 'l' else 1          # left foot sits on the athlete's left
+    if hold['stance'] == 'kkoa_seogi':
+        side = -side                          # cross stance: the back foot hooks behind on the other side
     fixed = prev[back]
     new = {back: fixed, lead: fixed + f * length + rgt * side * width, 'f': f, 'lead': lead}
     return new
@@ -50,8 +62,9 @@ def skeleton(feet, stance, lift=None):
     for s in 'lr':
         if lead is None or s == lead:
             foot_dir[s] = f
-        else:   # back foot turned out 30 degrees
-            a = np.radians(30 if s == 'r' else -30)
+        else:   # back foot turned out 30 degrees (90 in Dwit-gubi and Oen-seogi)
+            turn = BACK_FOOT_TURN.get(stance, 30)
+            a = np.radians(turn if s == 'r' else -turn)
             c, si = np.cos(a), np.sin(a)
             foot_dir[s] = np.array([c * f[0] + si * f[1], -si * f[0] + c * f[1]])
         heel = feet[s] - foot_dir[s] * FOOT * 0.25
@@ -68,10 +81,15 @@ def skeleton(feet, stance, lift=None):
     else:
         hip_c = (feet['l'] + feet['r']) / 2
     # legs straight where the stance wants them straight: both legs (naranhi, ap_seogi), back leg (ap_gubi)
-    reach = THIGH + SHIN - 0.015
+    reach = THIGH + SHIN - 0.003   # ~170 deg: straight but not locked
     legs = [lead and ('r' if lead == 'l' else 'l')] if stance == 'ap_gubi' else ['l', 'r']
     hip_z = 0.08 + min(np.sqrt(max(reach ** 2 - np.linalg.norm(hip_c + rgt * (-1 if s == 'l' else 1) * HIP_W / 2
                                                                  - feet[s]) ** 2, 0.25)) for s in legs)
+    if stance in KNEE_TARGET:   # lower the hips until the leg nearest the hips bends to the target angle
+        th = np.radians(KNEE_TARGET[stance])
+        dist = np.sqrt(THIGH ** 2 + SHIN ** 2 - 2 * THIGH * SHIN * np.cos(th))
+        hor = min(np.linalg.norm(hip_c + rgt * (-1 if s == 'l' else 1) * HIP_W / 2 - feet[s]) for s in 'lr')
+        hip_z = 0.08 + np.sqrt(max(dist ** 2 - hor ** 2, 0.04))
     for s, sg in (('l', -1), ('r', 1)):
         hip = np.array([*(hip_c + rgt * sg * HIP_W / 2), hip_z])
         P[J[f'{s}_hip']] = hip
@@ -118,6 +136,8 @@ def make_performance(form, errors=None, fps=30.0, hold_s=0.6, move_s=0.5, stops=
             ph, pf = states[k - 1]
             n = int(move_s * fps)
             moving = [s for s in 'lr' if np.linalg.norm(feet[s] - pf[s]) > 1e-6]
+            if not moving:   # kick and set the foot back (Taegeuk 4, 6, 7), or a turn on the spot: lift a foot
+                moving = [h['kick'].lower()] if h.get('kick') else ['l' if (h.get('lead') or 'L') == 'R' else 'r']
             # planted error: the foot touches down halfway, pauses, then steps again (foot moved twice)
             double = errors.get(h['hold'], {}).get('double_step')
             seq = [t / n for t in range(1, n + 1)]
@@ -147,6 +167,8 @@ def make_performance(form, errors=None, fps=30.0, hold_s=0.6, move_s=0.5, stops=
 
 def write_npz(world, look, path, fps=30.0, noise_px=0.6, seed=0):
     rng = np.random.default_rng(seed)
+    world = world.copy()
+    world[..., :2] -= world[:, [J['l_ankle'], J['r_ankle']], :2].reshape(-1, 2).mean(0)   # center the form in view
     kp = np.stack([project(P, look) for P in world])
     kp[..., :2] += rng.normal(0, noise_px, kp[..., :2].shape)
     np.savez_compressed(path, common=kp.astype(np.float32), native=kp.astype(np.float32),

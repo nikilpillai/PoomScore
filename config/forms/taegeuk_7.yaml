@@ -1,0 +1,36 @@
+# Taegeuk Chil Jang. DRAFT, same format as taegeuk_1.yaml.
+# Sequence: Yong Gi Taekwondo move list (.../poomse/chil), cross-checked against the Mendeley demonstrator
+# (Nov 11 2026): middle line goes W first (moves 7-8); Juchum-seogi faces E at moves 21 and 25 (right foot
+# toward the S) and W at 23-24, read from the toes. Moves 15 and 18 jump into Dwi-kkoa-seogi after a knee strike.
+# Move 11 (Moa-seogi bo-jumeok) is done slowly; the demonstrator holds it 4.3 s.
+# For Juchum-seogi, `facing` is the way the body and toes face; the feet lie across it. `floor` is schematic.
+form: taegeuk_7
+name: Taegeuk Chil Jang
+movements: 25
+kihap_moves: [25]
+draft: true
+holds:
+  - {hold: 0,  moves: [junbi], stance: naranhi, lead: none, facing: N, technique: "gibon junbi", floor: [0, -0.15]}
+  - {hold: 1,  moves: [1],  stance: beom_seogi, lead: L, facing: W, technique: "batangson momtong an makki", floor: [-1, 0]}
+  - {hold: 2,  moves: [2],  stance: beom_seogi, lead: L, facing: W, technique: "ap chagi, foot set back + momtong an makki", kick: R, floor: [-1.5, 0]}
+  - {hold: 3,  moves: [3],  stance: beom_seogi, lead: R, facing: E, technique: "batangson momtong an makki", floor: [1, 0]}
+  - {hold: 4,  moves: [4],  stance: beom_seogi, lead: R, facing: E, technique: "ap chagi, foot set back + momtong an makki", kick: L, floor: [1.5, 0]}
+  - {hold: 5,  moves: [5],  stance: dwit_gubi,  lead: L, facing: N, technique: "sonnal arae makki", floor: [0, 0.5]}
+  - {hold: 6,  moves: [6],  stance: dwit_gubi,  lead: R, facing: N, technique: "sonnal arae makki", floor: [0, 1]}
+  - {hold: 7,  moves: [7, 8], stance: beom_seogi, lead: L, facing: W, technique: "batangson kodureo momtong an makki + deungjumeok ap chigi", floor: [-1, 1]}
+  - {hold: 8,  moves: [9, 10], stance: beom_seogi, lead: R, facing: E, technique: "batangson kodureo momtong an makki + deungjumeok ap chigi", floor: [1, 1]}
+  - {hold: 9,  moves: [11], stance: moa_seogi,  lead: none, facing: N, technique: "bo jumeok (slow)", slow_s: 5, floor: [0, 1.3]}
+  - {hold: 10, moves: [12], stance: ap_gubi,    lead: L, facing: N, technique: "gawi makki", floor: [0, 1.65]}
+  - {hold: 11, moves: [13], stance: ap_gubi,    lead: R, facing: N, technique: "gawi makki", floor: [0, 2]}
+  - {hold: 12, moves: [14], stance: ap_gubi,    lead: L, facing: E, technique: "momtong hecheo makki (270 deg turn)", floor: [1, 2]}
+  - {hold: 13, moves: [15], stance: kkoa_seogi, lead: R, facing: E, technique: "mureup chigi, jump + dujumeok jeocheo jireugi", kick: R, jump: true, floor: [2, 2]}
+  - {hold: 14, moves: [16], stance: ap_gubi,    lead: R, facing: E, technique: "eotgeoreo arae makki (left foot steps back)", floor: [1.5, 2]}
+  - {hold: 15, moves: [17], stance: ap_gubi,    lead: R, facing: W, technique: "momtong hecheo makki", floor: [-1, 2]}
+  - {hold: 16, moves: [18], stance: kkoa_seogi, lead: L, facing: W, technique: "mureup chigi, jump + dujumeok jeocheo jireugi", kick: L, jump: true, floor: [-2, 2]}
+  - {hold: 17, moves: [19], stance: ap_gubi,    lead: L, facing: W, technique: "eotgeoreo arae makki (right foot steps back)", floor: [-1.5, 2]}
+  - {hold: 18, moves: [20], stance: ap_seogi,   lead: L, facing: S, technique: "deungjumeok bakkat chigi", floor: [0.35, 1.6]}
+  - {hold: 19, moves: [21], stance: juchum_seogi, lead: none, facing: E, technique: "pyojeok chagi + palkup pyojeok chigi", kick: R, floor: [0.35, 1.2]}
+  - {hold: 20, moves: [22], stance: ap_seogi,   lead: R, facing: S, technique: "deungjumeok bakkat chigi", floor: [0.35, 0.85]}
+  - {hold: 21, moves: [23, 24], stance: juchum_seogi, lead: none, facing: W, technique: "pyojeok chagi + palkup pyojeok chigi + hansonnal momtong yeop makki", kick: L, floor: [0.35, 0.5]}
+  - {hold: 22, moves: [25], stance: juchum_seogi, lead: none, facing: E, technique: "momtong yeop jireugi (kihap)", floor: [0.35, 0.1]}
+  - {hold: 23, moves: [baro], stance: naranhi, lead: none, facing: N, technique: "baro", floor: [0, -0.15]}

@@ -1,0 +1,22 @@
+Data__video__Taegeuk_7th__Frontal__7th_Frontal | taegeuk_7 | Accuracy 2.1 / 4.0
+    time  move    rule   pts  what
+ 0:01.93  1       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): beom_seogi length 1.69 foot lengths (range 0.8-1.6); knee 98.98 deg knee (range 110-160)
+ 0:03.57  2       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): beom_seogi length 2 foot lengths (range 0.8-1.6)
+ 0:04.87  3       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): beom_seogi knee 107.8 deg knee (range 110-160)
+ 0:07.90  5       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): dwit_gubi length 2.73 foot lengths (range 1.6-2.6)
+ 0:08.67  6       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): dwit_gubi knee 167.16 deg knee (range 110-165)
+ 0:14.13  11      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): moa_seogi knee 163.22 deg knee (range 165-181)
+ 0:18.87  12      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 2.99 foot lengths (range 3.3-4.8)
+ 0:21.77  14      S02   -0.3  Wrong stance type: ap_gubi expected, measured stance looks like dwit_gubi
+ 0:23.17  15      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): kkoa_seogi knee 80.96 deg knee (range 95-165)
+ 0:24.40  16      S02   -0.3  Wrong stance type: ap_gubi expected, measured stance looks like beom_seogi
+ 0:25.67  17      S02   -0.3  Wrong stance type: ap_gubi expected, measured stance looks like beom_seogi
+ 0:27.07  18      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): kkoa_seogi knee 36.75 deg knee (range 95-165)
+ 0:35.53  25      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): juchum_seogi width 2.96 foot lengths (range 1.8-2.8)
+   1.27s  REVIEW  double_step: moves 1: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+   4.27s  REVIEW  double_step: moves 3: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  11.90s  REVIEW  extra_hold: stop at 11.90s (1.37s) matches no movement: hesitation or extra step?
+  11.23s  REVIEW  double_step: moves 9/10: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  24.57s  REVIEW  double_step: moves 17: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  28.20s  REVIEW  feet_out_of_view: moves 19: ankles out of frame or unclear in 100% of the stop; not scored
+  28.57s  REVIEW  double_step: moves 20: one foot may have been placed 2 times (F02 -0.1 if confirmed)

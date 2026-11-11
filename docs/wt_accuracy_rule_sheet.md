@@ -26,9 +26,9 @@ Machine-readable version: `config/wt_accuracy_rules.yaml` (same IDs). Every dedu
 | T02 | 0.1 | Stance and hand technique finish separately | REF21 | Demo 3 |
 | P01 | 0.1 | Body leaning forward/backward | REF21 | Demo 3 |
 | F01 | 0.1 | Pivot not on the ball of the foot | REF21; WT20 | later |
-| S02 | 0.3 | Wrong stance (e.g. Dwit-gubi instead of Juchum-seogi) | WT24 Expl #2 ex.2 | **Demo 2** |
-| D02 | 0.3 | Movement in the wrong direction (toes >120 deg off, or stance across the line) | PS (interpretation of Expl #2 "wrong action") | **Demo 2** |
-| T03 | 0.3 | Stop of 3 s or longer (forgot the next move) | WT24 Expl #2 ex.4 | **Demo 2** |
+| S02 | 0.3 | Wrong stance (e.g. Dwit-gubi instead of Juchum-seogi); PoomScore: the measurement falls inside another stance's ranges | WT24 Expl #2 ex.2 | **Demo 2** |
+| D02 | 0.3 | Movement in the wrong direction (both feet's toes >120 deg off and the wrong foot in front, or stance across the line) | PS (interpretation of Expl #2 "wrong action") | **Demo 2** |
+| T03 | 0.3 | Stop of 3 s or longer (forgot the next move); designated slow movements are allowed their own time first | WT24 Expl #2 ex.4 | **Demo 2** |
 | W01 | 0.3 | Wrong technique (e.g. Eolgul makki instead of Arae makki) | WT24 Expl #2 ex.1 | Demo 3 |
 | KH01 | 0.3 | Kihap missing or at the wrong moment | WT24 Expl #2 ex.3 | Demo 3 (audio) |
 | E01 | 0.3 | Eyesight doesn't follow the action; high kick without looking at the foot | WT24 Expl #2 ex.5; WT20 | Demo 3 |

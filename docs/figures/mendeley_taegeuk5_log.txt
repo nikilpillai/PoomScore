@@ -1,0 +1,17 @@
+Data__video__Taegeuk_5th__Frontal__5th_Frontal | taegeuk_5 | Accuracy 2.8 / 4.0
+    time  move    rule   pts  what
+ 0:05.53  5       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 2.93 foot lengths (range 3.3-4.8)
+ 0:13.27  9       D02   -0.3  Movement made in the wrong direction: stance runs across the E line instead of along it
+ 0:20.77  15      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 3.19 foot lengths (range 3.3-4.8)
+ 0:23.30  16      S02   -0.3  Wrong stance type: ap_gubi expected, measured stance looks like beom_seogi
+ 0:24.73  17      S02   -0.3  Wrong stance type: ap_gubi expected, measured stance looks like beom_seogi
+ 0:27.37  18      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 2.94 foot lengths (range 3.3-4.8)
+   0.00s  REVIEW  missing_hold: no stance found for moves [1] (ap_gubi facing W)
+   0.00s  REVIEW  missing_hold: no stance found for moves [2] (oen_seogi facing W)
+   2.43s  REVIEW  double_step: moves 3: one foot may have been placed 3 times (F02 -0.1 if confirmed)
+  11.27s  REVIEW  double_step: moves 9: one foot may have been placed 3 times (F02 -0.1 if confirmed)
+  14.47s  REVIEW  feet_out_of_view: moves 10: ankles out of frame or unclear in 100% of the stop; not scored
+   0.00s  REVIEW  missing_hold: no stance found for moves [11] (dwit_gubi facing W)
+  17.00s  REVIEW  feet_out_of_view: moves 12: ankles out of frame or unclear in 100% of the stop; not scored
+  23.87s  REVIEW  double_step: moves 17: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  28.07s  REVIEW  double_step: moves 19: one foot may have been placed 2 times (F02 -0.1 if confirmed)

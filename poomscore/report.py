@@ -13,7 +13,7 @@ from . import synth
 from .joints import J
 from .score import load_form
 
-INK, INK2, MUTED = '#0b0b0b', '#52514e', '#b8b6ae'
+INK, INK2, MUTED, MUTED_DARK = '#0b0b0b', '#52514e', '#b8b6ae', '#8a8880'
 SURFACE = '#fcfcfb'
 SEV = {0.1: ('#ec835a', '^', 'minor -0.1'), 0.3: ('#d03b3b', 'X', 'major -0.3')}   # status: serious / critical
 
@@ -48,47 +48,65 @@ def floor_diagram(form, result, path):
                 solid_capstyle='round', zorder=1)
     else:
         ax.plot(pos[:, 0], pos[:, 1], '-', color=MUTED, lw=2, zorder=1)
+    meta = result.get('meta', {})
+    missing, hidden = set(meta.get('missing_holds', [])), set(meta.get('hidden_holds', []))
     by_hold = {}
     for d in result['deductions']:
         by_hold.setdefault(d['hold'], []).append(d)
+    def label(h, p):
+        if isinstance(h['moves'][0], int):
+            txt = '/'.join(map(str, h['moves']))
+        elif h['moves'][0] == 'junbi':
+            txt = 'start / end'
+        else:
+            return
+        left = abs(p[0]) < 0.2   # the trip up the center line: label on the left, clear of the trip back
+        ax.annotate(txt, p, xytext=(-6 if left else 6, 6), textcoords='offset points', fontsize=8, color=INK2,
+                    ha='right' if left else 'left')
+
     for k, (h, p) in enumerate(zip(form['holds'], pos)):
         ds = by_hold.get(h['hold'], [])
         if ds:
             worst = max(x['points'] for x in ds)
             color, marker, _ = SEV[worst]
             ax.scatter(*p, s=170, marker=marker, color=color, edgecolor=SURFACE, linewidth=2, zorder=3)
-            # move number above-right like every other stop; one rule per line, centered underneath
-            ax.annotate('/'.join(map(str, h['moves'])), p, xytext=(6, 6), textcoords='offset points',
-                        fontsize=8, color=INK2)
+            label(h, p)   # one rule per line, centered underneath
             txt = '\n'.join(f"{x['rule_id']} -{x['points']:.1f}" for x in ds)
-            ax.annotate(txt, p, xytext=(0, -11), textcoords='offset points', ha='center', va='top',
-                        fontsize=7.5, color=INK, linespacing=1.2)
-        elif h['hold'] in result.get('meta', {}).get('missing_holds', []):
+            # stops squeezed between two others on a line (kick and set back, pivots): rule text above
+            above = 1.2 < abs(p[0]) < 1.8
+            ax.annotate(txt, p, xytext=(0, 18 if above else -11), textcoords='offset points', ha='center',
+                        va='bottom' if above else 'top', fontsize=7.5, color=INK, linespacing=1.2)
+        elif h['hold'] in missing:
             ax.scatter(*p, s=60, facecolor=SURFACE, edgecolor=INK2, linewidth=1.5, zorder=2)
-            ax.annotate('/'.join(map(str, h['moves'])), p, xytext=(6, 6), textcoords='offset points',
-                        fontsize=8, color=INK2)
+            label(h, p)
+        elif h['hold'] in hidden:
+            ax.scatter(*p, s=55, marker='s', facecolor=SURFACE, edgecolor=MUTED_DARK, linewidth=1.5, zorder=2)
+            label(h, p)
         else:
             ax.scatter(*p, s=60, color=INK2, edgecolor=SURFACE, linewidth=2, zorder=2)
-            label = ('/'.join(map(str, h['moves'])) if isinstance(h['moves'][0], int)
-                     else 'start / end' if h['moves'][0] == 'junbi' else None)
-            if label:
-                ax.annotate(label, p, xytext=(6, 6), textcoords='offset points', fontsize=8, color=INK2)
+            label(h, p)
     for _, (color, marker, label) in SEV.items():
         ax.scatter([], [], marker=marker, color=color, s=90, label=label)
     ax.scatter([], [], color=INK2, s=40, label='no deduction')
-    if result.get('meta', {}).get('missing_holds'):
+    if missing:
         ax.scatter([], [], facecolor=SURFACE, edgecolor=INK2, s=40, label='stop not found (not scored)')
-    ax.legend(loc='lower right', frameon=False, fontsize=8)
+    if hidden:
+        ax.scatter([], [], marker='s', facecolor=SURFACE, edgecolor=MUTED_DARK, s=36,
+                   label='feet out of camera view (not scored)')
+    fig.legend(*ax.get_legend_handles_labels(), loc='lower center', ncol=3, frameon=False, fontsize=8)
     top = pos[:, 1].max() + 0.9
     ax.annotate('front (judges)', xy=(0, top + 0.5), xytext=(0, top), ha='center', va='top', fontsize=9,
                 color=INK2, arrowprops=dict(arrowstyle='->', color=INK2))
     lost = result['accuracy_deducted']
-    ax.set_title(f"{form['name']}: {lost:.1f} of 4.0 accuracy points lost, at "
-                 f"{len(by_hold)} of {len(form['holds'])} stances", fontsize=11, color=INK, loc='left')
+    n_moves = len([h for h in form['holds'] if isinstance(h['moves'][0], int)])
+    scored = n_moves - len(missing) - len(hidden)
+    ax.set_title(f"{form['name']}: {lost:.1f} of 4.0 accuracy points lost\n"
+                 f"{scored} of {n_moves} stops scored, deductions at {len(by_hold)}", fontsize=11, color=INK,
+                 loc='left')
     ax.set_aspect('equal'); ax.axis('off')
-    ax.set_xlim(pos[:, 0].min() - 0.8, pos[:, 0].max() + 1.6)
-    ax.set_ylim(pos[:, 1].min() - 0.8, pos[:, 1].max() + 1.6)
-    fig.tight_layout()
+    ax.set_xlim(pos[:, 0].min() - 0.8, pos[:, 0].max() + 0.8)
+    ax.set_ylim(pos[:, 1].min() - 0.6, pos[:, 1].max() + 1.6)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
     return path

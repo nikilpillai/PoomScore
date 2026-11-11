@@ -31,8 +31,13 @@ FACING_BIG_DEG = 60     # D02 above this
 STOP_S = 3.0            # T03
 MAX_FORM_S = 90.0       # FS01
 GAP = 1.2               # alignment gap penalty
-HOLD_STILL = 0.35       # torso lengths/s: real keypoint jitter needs more room than synthetic
+HOLD_STILL = 0.50       # torso lengths/s: real keypoint jitter needs more room than synthetic
+HOLD_MIN_S = 0.13       # Taegeuk 4-8 demonstrators stop for as little as 0.1-0.3 s
+HOLD_GAP_S = 0.07       # join still stretches split by a 1-2 frame glitch
+HOLD_MEDIAN_S = 0.17    # median filter on each foot-speed track (removes single-frame keypoint jumps)
 MIN_AXIS_FL = 0.8       # a stance shorter than this has no clear direction
+VISIBLE_MIN = 0.5       # a hold is measured only if all foot points are in view in >= half its frames
+HIDDEN_COST = 0.6       # alignment cost of matching a hold whose feet can't be seen (cheaper than 2 gaps)
 
 
 # ---------------- views ----------------
@@ -47,6 +52,7 @@ class View:
     foot_px: float
     widths: dict
     look: str = None
+    size: tuple = (1080, 1920)   # (height, width) in pixels
 
 
 def load_view(path, name, model='rtmpose_halpe26', foot_per_leg=0.30):
@@ -55,7 +61,9 @@ def load_view(path, name, model='rtmpose_halpe26', foot_per_leg=0.30):
     v = G.valid_mask(kp, CONF_THR.get(model, 0.3))
     torso, leg = G.torso_length(kp, v), G.leg_length(kp, v)
     # foot length from the torso: the 95th-percentile leg length is pulled up by bad frames on real video
-    return View(name, kp, v, float(d['fps']), torso, leg, FL.FOOT_PER_TORSO * torso, G.full_widths(kp, v))
+    size = (int(d['height']), int(d['width'])) if 'height' in d else (1080, 1920)
+    return View(name, kp, v, float(d['fps']), torso, leg, FL.FOOT_PER_TORSO * torso, G.full_widths(kp, v),
+                size=size)
 
 
 def load_form(form):
@@ -70,27 +78,42 @@ def load_stances(path=None):
 
 
 # ---------------- holds across views ----------------
-def detect_holds(views):
-    """Feet count as still only if still in EVERY camera (depth motion is invisible to one camera)."""
+def detect_holds(views, still_thr=HOLD_STILL, min_s=HOLD_MIN_S, gap_s=HOLD_GAP_S, median_s=HOLD_MEDIAN_S):
+    """Feet count as still only if still in EVERY camera (depth motion is invisible to one camera).
+
+    Taegeuk 4-8 demonstrators stop for only 0.1-0.3 s, and single-frame keypoint glitches (a foot
+    'jumping' 1-2 torso lengths for one frame) split those stops. So each speed track is median-filtered
+    over ~0.17 s, and still stretches separated by a gap of <= ~0.07 s are joined.
+    """
+    from scipy.ndimage import median_filter
     T = min(len(w.kp) for w in views)
     fps = views[0].fps
     speeds = []
     for w in views:
         for s in 'lr':
             speeds.append(track_speed(w.kp[:T, J[f'{s}_ankle'], :2], w.fps, w.torso))
-    still = (np.stack(speeds, 1) < HOLD_STILL).all(1)
-    # reuse find_holds' run-length logic on the combined mask
-    holds, t, min_len = [], 0, max(2, int(round(0.2 * fps)))
+    sp = np.stack(speeds, 1)
+    med = max(1, int(round(median_s * fps)) | 1)
+    if med > 1:
+        sp = median_filter(sp, size=(med, 1), mode='nearest')
+    still = (sp < still_thr).all(1)
+    runs, t = [], 0
     while t < T:
         if still[t]:
             s = t
             while t < T and still[t]:
                 t += 1
-            if t - s >= min_len:
-                holds.append(Hold(s, t - 1, fps))
+            runs.append([s, t - 1])
         else:
             t += 1
-    return holds
+    merged, gap = [], int(round(gap_s * fps))
+    for r in runs:
+        if merged and r[0] - merged[-1][1] - 1 <= gap:
+            merged[-1][1] = r[1]
+        else:
+            merged.append(r)
+    min_len = max(2, int(round(min_s * fps)))
+    return [Hold(a, b, fps) for a, b in merged if b - a + 1 >= min_len]
 
 
 # ---------------- measuring one hold ----------------
@@ -146,7 +169,19 @@ KNEE_DEG_PER_FL = 30.0
 SCORED = ('length_fl', 'knee_deg')   # width is measured but not yet trustworthy (see floor.py)
 
 
-def out_of_range(meas, spec, features=SCORED):
+def scored_features(spec):
+    return tuple(spec.get('scored', SCORED))
+
+
+def spec_line(spec):
+    return (spec or {}).get('line', 'along')
+
+
+def out_of_range(meas, spec, features=None):
+    features = scored_features(spec) if features is None else features
+    if spec_line(spec) == 'across' and meas.get('axis_mode'):
+        # first pass measured along the stance's own long axis: for a riding stance that axis is its width
+        meas = dict(meas, length_fl=meas.get('width_fl'), width_fl=meas.get('length_fl'))
     sq, n = 0.0, 0
     for k, scale in (('length_fl', 1.0), ('width_fl', 1.0), ('knee_deg', KNEE_DEG_PER_FL)):
         if k not in features or meas.get(k) is None or k not in spec:
@@ -161,7 +196,12 @@ def out_of_range(meas, spec, features=SCORED):
 def classify(meas, stances):
     scores = {}
     for name, spec in stances['stances'].items():
-        dist, n = out_of_range(meas, spec)
+        if not {'length_fl', 'width_fl'} & set(scored_features(spec)):
+            continue    # cross stance: only the knee is defined, so it would 'match' any short stance
+        # the stance's main dimension + knee for every type (even where only the knee is scored), so the
+        # distances compare across types: width for a riding stance, length for the rest
+        feats = ('width_fl', 'knee_deg') if spec_line(spec) == 'across' else ('length_fl', 'knee_deg')
+        dist, n = out_of_range(meas, spec, feats)
         if dist is not None:
             scores[name] = dist
     if not scores:
@@ -170,35 +210,49 @@ def classify(meas, stances):
 
 
 # ---------------- alignment ----------------
-def align(measured, expected):
+FEET_TOGETHER = ('naranhi', 'moa_seogi')                 # no move line: ready stance, closed stance
+SHORT_STANCES = ('beom_seogi', 'oen_seogi', 'kkoa_seogi')  # feet close enough to pass for feet-together
+
+
+def align(measured, expected, stances=None):
     """Needleman-Wunsch: detected holds vs the form's holds. Returns list of (i or None, j or None)."""
     n, m = len(measured), len(expected)
+    specs = (stances or load_stances())['stances']
 
     def cost(i, j):
         mh = measured[i]
         if mh is None:
             return GAP
+        if mh.get('hidden'):          # feet out of view: can stand in for any move, but tells us nothing
+            return HIDDEN_COST
         ex = expected[j]
-        if ex['stance'] == 'naranhi':
-            return 0.0 if mh.get('best') == 'naranhi' else 0.8
-        if 'axis_err_deg' in mh:      # floor mode: compare the stance LINE with the move's line
-            ang = G.angle_between(mh['f'], G.vec(ex['facing']))
+        spec = specs.get(ex['stance'], {})
+        line = spec_line(spec)
+        if ex['stance'] in FEET_TOGETHER:
+            return 0.0 if mh.get('best') in FEET_TOGETHER else 0.8
+        if line == 'none':            # cross stance: the feet overlap, so only the toes say anything
+            c = 0.3
+        elif 'axis_err_deg' in mh:    # floor mode: compare the stance LINE with the move's line
+            ref = G.vec(ex['facing'])
+            if line == 'across':
+                ref = np.array([-ref[1], ref[0]])
+            ang = G.angle_between(mh['f'] if line == 'along' else mh['feet']['l'] - mh['feet']['r'], ref)
             c = min(ang, 180 - ang) / 90.0
         else:
             c = G.angle_between(mh['f'], G.vec(ex['facing'])) / 90.0
-        if 'feet' in mh and ex.get('lead') in ('L', 'R'):
+        if 'feet' in mh and ex.get('lead') in ('L', 'R') and line == 'along':
             # E and W lie on the same line; which foot is in front tells them apart
             ahead = float((mh['feet']['l'] - mh['feet']['r']) @ G.vec(ex['facing']))
             if (ahead > 0) != (ex['lead'] == 'L'):
                 c += 0.3
         tv = mh.get('toe_vec')
-        if tv is not None and np.all(np.isfinite(tv)) and np.linalg.norm(tv) > 0.3:
+        if spec.get('toes', True) and tv is not None and np.all(np.isfinite(tv)) and np.linalg.norm(tv) > 0.3:
             if float(tv @ G.vec(ex['facing'])) < 0:     # toes point the opposite way
                 c += 0.6
         if mh.get('best') and mh['best'] != ex['stance']:
             # feet together mid-form is a pause inside a turn, not this move's stance: prefer leaving both
             # unmatched (flagged for review) over scoring the pause as the move
-            c += 2.0 if mh['best'] == 'naranhi' else 0.4
+            c += 2.0 if mh['best'] in FEET_TOGETHER and ex['stance'] not in SHORT_STANCES else 0.4
         return c
 
     D = np.zeros((n + 1, m + 1)); P = np.zeros((n + 1, m + 1), int)
@@ -248,18 +302,27 @@ def score(views, form, rules=None, stances=None, video_name=''):
         if not cal.ok:
             log.flag('floor_calibration', 0, 0, cal.note + '; North/South signs may be wrong')
 
+    specs = stances['stances']
+
     def measure(h, exp=None):
         if floor_mode:
-            return FL.measure(names['frontal'], names['lateral'], cal, h, exp)
+            line = spec_line(specs.get(exp['stance'])) if exp else 'along'
+            return FL.measure(names['frontal'], names['lateral'], cal, h, exp, line)
         return fuse(measure_hold(views, h, exp['lead'] if exp else None))
+
+    def visible(h):
+        """Share of the hold's frames with every foot point in view, worst camera."""
+        return min(FL.foot_visible(w, h.core()) for w in views)
 
     measured = []
     for h in holds:
         mv = measure(h)
         if mv:
             mv['best'], mv['stance_scores'] = classify(mv, stances)
+            mv['visible'] = visible(h)
+            mv['hidden'] = mv['visible'] < VISIBLE_MIN
         measured.append(mv)
-    pairs = align(measured, form['holds'])
+    pairs = align(measured, form['holds'], stances)
 
     rows, prev_det = [], None
     for i, j in pairs:
@@ -274,10 +337,19 @@ def score(views, form, rules=None, stances=None, video_name=''):
             log.flag('missing_hold', 0, 0, f'no stance found for moves {exp["moves"]} ({exp["stance"]} facing {exp["facing"]})')
             continue
         h = holds[i]
+        spec = specs.get(exp['stance'])
+        line = spec_line(spec)
+        is_ready = exp['moves'][0] in ('junbi', 'baro')
+        if measured[i] is not None and measured[i].get('hidden') and not is_ready:
+            log.meta.setdefault('hidden_holds', []).append(j)
+            log.flag('feet_out_of_view', h.t_start, h.start,
+                     f'moves {"/".join(map(str, exp["moves"]))}: ankles out of frame or unclear in '
+                     f'{100 * (1 - measured[i]["visible"]):.0f}% of the stop; not scored')
+            prev_det = i
+            continue
         # re-measure knowing the expected move (which axis is the stance length, which foot leads)
         mv = measure(h, exp) or measured[i]
         mv['best'], mv['stance_scores'] = classify(mv, stances)
-        is_ready = exp['stance'] == 'naranhi'
         row = {'hold': j, 'moves': '/'.join(map(str, exp['moves'])), 't_start': round(h.t_start, 3),
                't_end': round(h.t_end, 3), 'frame': h.start, 'expected_stance': exp['stance'],
                'expected_facing': exp['facing'], 'facing': mv['facing'],
@@ -292,20 +364,26 @@ def score(views, form, rules=None, stances=None, video_name=''):
         err = row['facing_err_deg']
         wrong_dir = False
         if floor_mode:
-            # Wrong direction = almost no stance along the move's line and a long stance across it.
-            # Small tilts (D01) are not scored: perspective in the width view tilts clean stances 20-35 deg.
+            # Wrong direction = toes pointing away from the move, or almost no stance along the move's line
+            # and a long stance across it. Small tilts (D01) are not scored: perspective in the width view
+            # tilts clean stances 20-35 deg.
             tv = mv.get('toe_vec')
             toe_err = (G.angle_between(tv, G.vec(exp['facing']))
                        if tv is not None and np.all(np.isfinite(tv)) and np.linalg.norm(tv) > 0.8 else None)
             row['toe_err_deg'] = round(toe_err, 1) if toe_err is not None else None
-            if not is_ready and toe_err is not None and toe_err > 120:
-                # toes of a correct move sit within ~45 deg of its direction (the back foot turns out 30);
-                # on Mendeley Taegeuk 1-2 the largest was 45 (86 on one bad post-kick frame)
+            # a 0.3 needs two independent signs to agree: both feet's toes point away from the move, AND (where
+            # the form says which foot leads) that foot is behind. One glitchy toe point, or a stop caught
+            # half-way through a 270-degree turn, shows only one of the two.
+            order_agrees = mv.get('lead_ok') is False or line != 'along' or exp.get('lead') not in ('L', 'R')
+            if (not is_ready and (spec or {}).get('toes', True) and toe_err is not None and toe_err > 120
+                    and mv.get('n_toes', 2) == 2 and order_agrees):
+                # toes of a correct move sit within ~45 deg of its direction (the back foot turns out 30;
+                # in Dwit-gubi it turns 90, which still averages to ~45)
                 wrong_dir = True
                 log.add('D02', exp, h.t_start, h.t_end, h.start, {'toe_err_deg': round(toe_err, 1)},
                         {'facing': exp['facing']}, 'front+side feet', 0.8,
                         f'toes point {toe_err:.0f} deg away from {exp["facing"]}: turned the wrong way')
-            elif not is_ready and mv['length_fl'] < 0.6 and mv['width_fl'] > 1.4:
+            elif not is_ready and line == 'along' and mv['length_fl'] < 0.6 and mv['width_fl'] > 1.4:
                 wrong_dir = True
                 log.add('D02', exp, h.t_start, h.t_end, h.start,
                         {'along_fl': round(mv['length_fl'], 2), 'across_fl': round(mv['width_fl'], 2)},
@@ -328,42 +406,46 @@ def score(views, form, rules=None, stances=None, video_name=''):
                      f'cameras disagree on facing by {mv["view_disagree_deg"]:.0f} deg (left/right swap?)')
 
         # --- stance (S01 / S02) ---
-        spec = stances['stances'].get(exp['stance'])
         # a move done in the wrong direction is one mistake: don't also score its stance along the wrong line
         if spec and not is_ready and not wrong_dir:
+            feats = scored_features(spec)
             d_exp, n_feat = out_of_range(mv, spec)
-            missing = [k for k in SCORED if k in spec and mv[k] is None]
+            missing = [k for k in feats if k in spec and mv[k] is None]
             if d_exp is not None and missing:
                 log.flag('stance_partial', h.t_start, h.start,
-                         f'moves {row["moves"]}: checked {n_feat} of {len(SCORED)} stance measures; '
+                         f'moves {row["moves"]}: checked {n_feat} of {len(feats)} stance measures; '
                          f'{", ".join(missing)} not visible from these cameras')
             if d_exp is None:
                 log.flag('stance_unmeasured', h.t_start, h.start,
                          f'moves {row["moves"]}: no camera could see this stance (add a side view)')
             elif d_exp > 0:
-                meas = {k: round(mv[k], 2) for k in SCORED if mv[k] is not None}
+                meas = {k: round(mv[k], 2) for k in feats if mv[k] is not None}
                 want = {k: spec[k] for k in meas}
                 best = mv['best']
                 d_best = mv['stance_scores'].get(best, d_exp)
-                wrong_type = best != exp['stance'] and d_best < d_exp and d_exp >= stances['wrong_type_margin_fl']
+                # 0.3 only when the measurement sits fully INSIDE another stance's ranges and far outside the
+                # expected one: length + knee alone can't tell a short Ap-gubi from a Dwit-gubi otherwise
+                wrong_type = (best != exp['stance'] and d_best == 0 and d_exp >= stances['wrong_type_margin_fl'])
                 if wrong_type:
                     log.add('S02', exp, h.t_start, h.t_end, h.start, meas | {'looks_like': best}, want,
                             cam_note, 0.7, f'{exp["stance"]} expected, measured stance looks like {best}')
                 else:
                     which = [k for k in meas if not (spec[k][0] <= meas[k] <= spec[k][1])]
-                    unit = {'length_fl': ' foot lengths', 'knee_deg': ' deg knee'}
+                    unit = {'length_fl': ' foot lengths', 'width_fl': ' foot lengths', 'knee_deg': ' deg knee'}
                     detail = '; '.join(f'{k.split("_")[0]} {meas[k]:g}{unit.get(k, "")} '
                                        f'(range {spec[k][0]:g}-{spec[k][1]:g})' for k in which)
                     log.add('S01', exp, h.t_start, h.t_end, h.start, meas, want, cam_note, 0.7,
                             f'{exp["stance"]} {detail}')
 
         # --- stop >= 3 s (T03) ---
-        if not is_ready and h.duration >= STOP_S:
+        # slow movements (Taegeuk 6-8) hold the stance for ~5 s on purpose: only time past that counts
+        allowed = STOP_S + float(exp.get('slow_s', 0))
+        if not is_ready and h.duration >= allowed:
             log.add('T03', exp, h.t_start, h.t_end, h.start, {'stop_s': round(h.duration, 2)},
-                    {'max_s': STOP_S}, 'any', 0.9, f'held still {h.duration:.1f}s')
+                    {'max_s': allowed}, 'any', 0.9, f'held still {h.duration:.1f}s')
 
         # --- foot moved twice (F02) ---
-        if prev_det is not None and not exp.get('kick') and not is_ready:
+        if prev_det is not None and not exp.get('kick') and not exp.get('jump') and not is_ready:
             a, b = holds[prev_det].end + 1, h.start
             # per foot: in a turn the pivot foot also moves, which is not a second step
             steps = max(max(count_steps(w.kp, a, b, w.fps, w.torso, w.foot_px).values()) for w in views)
@@ -373,7 +455,7 @@ def score(views, form, rules=None, stances=None, video_name=''):
         prev_det = i
 
     # --- final-score timing (FS01): Junbi end to Baro start ---
-    js = [r for r in rows if r['expected_stance'] == 'naranhi']
+    js = [r for r in rows if r['moves'] in ('junbi', 'baro')]
     if len(js) >= 2:
         dur = js[-1]['t_start'] - js[0]['t_end']
         log.meta['form_duration_s'] = round(dur, 2)
@@ -402,8 +484,9 @@ def pair_views(kp_dir, model='rtmpose_halpe26'):
     return out
 
 
-def run(frontal, lateral, form, out_stem, frontal_look=None, lateral_look=None):
-    st = load_stances()
+def run(frontal, lateral, form, out_stem, frontal_look=None, lateral_look=None, stances=None):
+    """stances: a dict (as load_stances returns) or a path to a stances yaml; default config/stances.yaml."""
+    st = stances if isinstance(stances, dict) else load_stances(stances)
     views = [load_view(frontal, 'frontal', foot_per_leg=st['foot_per_leg'])]
     views[0].look = frontal_look
     if lateral:
@@ -425,16 +508,18 @@ def main():
     ap.add_argument('--kp-dir', help='score every paired Frontal/Lateral npz in this folder')
     ap.add_argument('--frontal-look', help="direction the frontal camera looks (default: inferred, usually S)")
     ap.add_argument('--lateral-look', help='direction the lateral camera looks (default: inferred)')
+    ap.add_argument('--stances', help='stance ranges yaml (default config/stances.yaml), e.g. '
+                                     'config/stances_calibrated.yaml')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
     if a.kp_dir:
         for form, f, l in pair_views(a.kp_dir):
             if not form or not os.path.exists(os.path.join(CFG, 'forms', f'{form}.yaml')):
                 print(f'skip {os.path.basename(f)}: no config/forms/{form}.yaml yet'); continue
-            log, _ = run(f, l, form, os.path.join(a.out, form), a.frontal_look, a.lateral_look)
+            log, _ = run(f, l, form, os.path.join(a.out, form), a.frontal_look, a.lateral_look, a.stances)
             print(log.table(), '\n')
     else:
-        log, _ = run(a.frontal, a.lateral, a.form, a.out, a.frontal_look, a.lateral_look)
+        log, _ = run(a.frontal, a.lateral, a.form, a.out, a.frontal_look, a.lateral_look, a.stances)
         print(log.table())
 
 

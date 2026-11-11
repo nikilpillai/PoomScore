@@ -79,3 +79,36 @@ def test_turning_the_wrong_way_is_caught(tmp_path):
     log, _, truth = _run(tmp_path, {11: {'facing': 'E'}})
     d02 = [d for d in log.deductions if d.rule_id == 'D02']
     assert len(d02) == 1 and d02[0].hold == 11, log.table()
+
+
+def _run_form(tmp_path, name, errors=None, stops=None):
+    form = score.load_form(name)
+    world, truth, _, _ = synth.make_performance(form, errors=errors, stops=stops)
+    f = synth.write_npz(world, 'S', str(tmp_path / 'F.npz'))
+    l = synth.write_npz(world, 'W', str(tmp_path / 'L.npz'), seed=1)
+    log, rows = score.run(f, l, name, str(tmp_path / 'r'))
+    return form, log, rows, truth
+
+
+@pytest.mark.parametrize('n', range(1, 9))
+def test_every_taegeuk_form_runs_clean(tmp_path, n):
+    # each form file, performed correctly: every stop matched to its move, nothing deducted
+    form, log, rows, _ = _run_form(tmp_path, f'taegeuk_{n}')
+    assert log.accuracy == 4.0 and len(rows) == len(form['holds']), log.table()
+    assert not [f for f in log.flags if f.kind in ('missing_hold', 'feet_out_of_view')], log.table()
+
+
+def test_slow_movement_is_not_a_forgotten_move(tmp_path):
+    # Taegeuk 6 move 10 is done slowly (~5 s): only stillness past 5 + 3 s counts as a T03 stop
+    _, log, _, _ = _run_form(tmp_path, 'taegeuk_6', stops={10: 5.5})
+    assert not [d for d in log.deductions if d.rule_id == 'T03'], log.table()
+    _, log, _, _ = _run_form(tmp_path, 'taegeuk_6', stops={10: 8.6})
+    assert [(d.rule_id, d.hold) for d in log.deductions] == [('T03', 10)], log.table()
+
+
+def test_narrow_riding_stance_is_caught(tmp_path):
+    # Juchum-seogi's feet lie ACROSS the facing direction, so its width (not length) is scored
+    _, log, _, truth = _run_form(tmp_path, 'taegeuk_7', errors={19: {'width_fl': 1.2}})
+    got = [(d.rule_id, d.hold) for d in log.deductions]
+    assert got == [('S01', 19)], log.table()
+    assert 'width' in log.deductions[0].note

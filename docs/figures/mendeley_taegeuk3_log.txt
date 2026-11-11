@@ -1,0 +1,13 @@
+Data__video__Taegeuk_3rd__Frontal__3rd_Frontal | taegeuk_3 | Accuracy 3.6 / 4.0
+    time  move    rule   pts  what
+ 0:04.57  2       S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 3.08 foot lengths (range 3.3-4.8)
+ 0:18.80  13      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_seogi length 2.64 foot lengths (range 1.4-2.6)
+ 0:20.73  14      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 2.26 foot lengths (range 3.3-4.8)
+ 0:24.30  16      S01   -0.1  Stance inaccurate (right stance, wrong length/width/knee bend): ap_gubi length 3.07 foot lengths (range 3.3-4.8)
+   5.10s  REVIEW  double_step: moves 3: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  13.33s  REVIEW  double_step: moves 9: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+  17.97s  REVIEW  double_step: moves 13: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+   0.00s  REVIEW  missing_hold: no stance found for moves [15] (ap_seogi facing W)
+  22.20s  REVIEW  extra_hold: stop at 22.20s (0.30s) matches no movement: hesitation or extra step?
+  26.60s  REVIEW  double_step: moves 18: one foot may have been placed 2 times (F02 -0.1 if confirmed)
+   0.00s  REVIEW  missing_hold: no stance found for moves [19] (ap_seogi facing S)
