@@ -2,7 +2,7 @@
 
 **Rule-based scoring of taekwondo poomsae from video. Every deduction comes with a timestamp, a movement number and the World Taekwondo rule it breaks.**
 
-[![tests](https://github.com/<your-username>/poomscore/actions/workflows/tests.yml/badge.svg)](https://github.com/<your-username>/poomscore/actions/workflows/tests.yml)
+[![tests](https://github.com/nikilpillai/poomscore/actions/workflows/tests.yml/badge.svg)](https://github.com/nikilpillai/poomscore/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![status](https://img.shields.io/badge/status-research%20in%20progress-orange)
@@ -75,7 +75,7 @@ Full rule sheet with sources: [`docs/wt_accuracy_rule_sheet.md`](docs/wt_accurac
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-username>/poomscore.git
+git clone https://github.com/nikilpillai/poomscore.git
 cd poomscore
 pip install -e ".[pose,dev]"
 python -m pytest -q                       # synthetic tests, no video needed
@@ -131,6 +131,6 @@ Videos, keypoints and results are not stored in the repository.
 
 ## Author
 
-**Nikil Pillai** · TJHSST '27 · 2nd-degree black belt, 9 years of poomsae · [LinkedIn](https://www.linkedin.com/in/<your-linkedin>)
+**Nikil Pillai** · TJHSST '27 · 2nd-degree black belt, 9 years of poomsae · [LinkedIn](https://www.linkedin.com/in/nikil-pillai-ab0255372/)
 
 If you use this work, please cite it using [`CITATION.cff`](CITATION.cff).

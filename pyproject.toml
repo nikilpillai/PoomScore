@@ -23,7 +23,7 @@ pose = ["rtmlib", "onnxruntime"]
 dev = ["pytest"]
 
 [project.urls]
-Repository = "https://github.com/<your-username>/poomscore"
+Repository = "https://github.com/nikilpillai/poomscore"
 
 [tool.setuptools]
 packages = ["poomscore"]
