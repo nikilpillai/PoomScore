@@ -132,9 +132,9 @@ rules:
     phase: demo3
   - id: HK01
     points: 0.3
-    name: Hakdari-seogi raised foot touches the ground
+    name: Hakdari-seogi raised foot touches the ground (or is never raised)
     source: [WT24 Art.16 Expl#2 ex.6]
-    phase: later   # Keumgang, not Taegeuk
+    phase: demo3   # Keumgang; scored from Dec 2026 (score.py, crane stance)
   - id: J01
     points: 0.3
     name: Jitjjigi (stamp) without enough power and sound

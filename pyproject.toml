@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "poomscore"
-version = "0.2.0"
+version = "0.3.0"
 description = "Rule-based Accuracy scoring of taekwondo poomsae from video, every deduction tied to a timestamp and a WT rule"
 readme = "README.md"
 license = {text = "MIT"}
@@ -21,6 +21,7 @@ dependencies = ["numpy", "scipy", "pandas", "pyyaml", "matplotlib", "opencv-pyth
 [project.optional-dependencies]
 pose = ["rtmlib", "onnxruntime"]
 dev = ["pytest"]
+data = ["access-parser"]   # scripts/nationals_import.py
 
 [project.urls]
 Repository = "https://github.com/nikilpillai/poomscore"

@@ -1,0 +1,50 @@
+# Koryo (1st Dan). DRAFT, same format as taegeuk_1.yaml. 30 movements, kihap at 11 and 30.
+#
+# Sequence and directions: Kukkiwon synoptic table as reproduced by the Danish federation (DTaF poomse book,
+# chung-un.dk/.../P1.pdf), cross-checked with nbtkda.com/koryo (kihap on the 3rd and the final arc-hand strike)
+# and the USATKD referee slides (Nov 14 2026: Koryo 26 is an 8-second movement).
+# Direction labels: Ga = N (front, toward the judges), Na = S, Da = W (athlete's left at Junbi), Ra = E.
+# `facing` is the direction the stance line points, toward the front foot (Dwit-gubi too), as in the Taegeuk files.
+# `lead` is the FRONT foot. The Kukkiwon table names Dwit-gubi by the BACK foot ("oreun dwitkubi" = left foot in front).
+#
+# Holds that need a check against the Kukkiwon video before Demo 3 (marked verify: true):
+#   - 20a / 25a: the walking-stance pressing block is a quick pass-through before the riding stance; it may not
+#     register as a stop on real video (alignment then reports it missing, which costs nothing).
+#   - 15 / 19 / 24: "pull the foot back" into ap-seogi; confirm the front foot.
+# Riding stances (16-17, 20-22, 25): chest faces Ga (N), eyes to the side (table notes, rows 16, 20, 21, 25).
+# `floor` is schematic, in steps (x East, y North), for the floor diagram only.
+form: koryo
+name: Koryo
+movements: 30
+kihap_moves: [11, 30]
+draft: true
+holds:
+  - {hold: 0,  moves: [junbi], stance: naranhi, lead: none, facing: N, technique: "tongmilgi junbi (5 s)", floor: [0, -0.15]}
+  - {hold: 1,  moves: [1],  stance: dwit_gubi, lead: L, facing: W, technique: "sonnal momtong makki", floor: [-1, 0]}
+  - {hold: 2,  moves: [2, 3], stance: ap_gubi, lead: R, facing: W, technique: "geodeup yeop chagi (low then high) + sonnal bakkat chigi; momtong baro jireugi", kick: R, floor: [-2, 0]}
+  - {hold: 3,  moves: [4],  stance: dwit_gubi, lead: R, facing: W, technique: "momtong an makki (front foot drawn back)", floor: [-1.8, 0]}
+  - {hold: 4,  moves: [5],  stance: dwit_gubi, lead: R, facing: E, technique: "sonnal momtong makki (180 deg turn)", floor: [1, 0]}
+  - {hold: 5,  moves: [6, 7], stance: ap_gubi, lead: L, facing: E, technique: "geodeup yeop chagi (low then high) + sonnal bakkat chigi; momtong baro jireugi", kick: L, floor: [2, 0]}
+  - {hold: 6,  moves: [8],  stance: dwit_gubi, lead: L, facing: E, technique: "momtong an makki (front foot drawn back)", floor: [1.8, 0]}
+  - {hold: 7,  moves: [9],  stance: ap_gubi,   lead: L, facing: N, technique: "hansonnal arae makki + ageumson kaljaebi", floor: [0, 1]}
+  - {hold: 8,  moves: [10], stance: ap_gubi,   lead: R, facing: N, technique: "ap chagi + hansonnal arae makki + ageumson kaljaebi", kick: R, floor: [0, 2]}
+  - {hold: 9,  moves: [11], stance: ap_gubi,   lead: L, facing: N, technique: "ap chagi + hansonnal arae makki + ageumson kaljaebi (kihap)", kick: L, floor: [0, 3]}
+  - {hold: 10, moves: [12], stance: ap_gubi,   lead: R, facing: N, technique: "ap chagi + mureup kkeokki", kick: R, floor: [0, 4]}
+  - {hold: 11, moves: [13], stance: ap_gubi,   lead: R, facing: S, technique: "anpalmok momtong hechyeo makki (step past, 180 deg turn)", floor: [0, 3.3]}
+  - {hold: 12, moves: [14], stance: ap_gubi,   lead: L, facing: S, technique: "ap chagi + mureup kkeokki", kick: L, floor: [0, 2.4]}
+  - {hold: 13, moves: [15], stance: ap_seogi,  lead: L, facing: S, technique: "anpalmok momtong hechyeo makki (front foot drawn back)", verify: true, floor: [0, 2.6]}
+  - {hold: 14, moves: [16, 17], stance: juchum_seogi, lead: none, facing: N, technique: "hansonnal momtong yeop makki to W (270 deg turn); pyojeok jireugi", floor: [0, 2.5]}
+  - {hold: 15, moves: [18], stance: ap_gubi,   lead: R, facing: E, technique: "ap kkoa seogi step + yeop chagi to W, land and turn E: pyeonsonkkeut arae jecheo jireugi", kick: L, floor: [-1.5, 2.5]}
+  - {hold: 16, moves: [19], stance: ap_seogi,  lead: R, facing: E, technique: "arae makki (front foot drawn back)", verify: true, floor: [-1.4, 2.5]}
+  - {hold: 17, moves: [20], stance: ap_seogi,  lead: L, facing: E, technique: "batangson momtong nulleo makki (first half of move 20)", verify: true, floor: [-0.8, 2.5]}
+  - {hold: 18, moves: [20, 21, 22], stance: juchum_seogi, lead: none, facing: N, technique: "palkup yeop chigi to E; hansonnal momtong yeop makki; pyojeok jireugi", floor: [0.2, 2.5]}
+  - {hold: 19, moves: [23], stance: ap_gubi,   lead: L, facing: W, technique: "ap kkoa seogi step + yeop chagi to E, land and turn W: pyeonsonkkeut arae jecheo jireugi", kick: R, floor: [1.5, 2.5]}
+  - {hold: 20, moves: [24], stance: ap_seogi,  lead: L, facing: W, technique: "arae makki (front foot drawn back)", verify: true, floor: [1.4, 2.5]}
+  - {hold: 21, moves: [25], stance: ap_seogi,  lead: R, facing: W, technique: "batangson momtong nulleo makki (first half of move 25)", verify: true, floor: [0.8, 2.5]}
+  - {hold: 22, moves: [25], stance: juchum_seogi, lead: none, facing: N, technique: "palkup yeop chigi to W (second half of move 25)", floor: [-0.2, 2.5]}
+  - {hold: 23, moves: [26], stance: moa_seogi, lead: none, facing: N, technique: "mejumeok arae pyojeok chigi (8-second movement)", slow_s: 8, floor: [0, 2.6]}
+  - {hold: 24, moves: [27], stance: ap_gubi,   lead: L, facing: S, technique: "sonnal bakkat chigi + hansonnal arae makki (180 deg turn)", floor: [0, 1.8]}
+  - {hold: 25, moves: [28], stance: ap_gubi,   lead: R, facing: S, technique: "sonnal mok chigi + hansonnal arae makki", floor: [0, 1.1]}
+  - {hold: 26, moves: [29], stance: ap_gubi,   lead: L, facing: S, technique: "sonnal an chigi + hansonnal arae makki", floor: [0, 0.4]}
+  - {hold: 27, moves: [30], stance: ap_gubi,   lead: R, facing: S, technique: "ageumson kaljaebi (kihap)", floor: [0, -0.3]}
+  - {hold: 28, moves: [baro], stance: naranhi, lead: none, facing: N, technique: "baro: tongmilgi junbi (180 deg turn)", floor: [0, -0.15]}

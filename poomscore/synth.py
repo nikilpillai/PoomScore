@@ -15,10 +15,12 @@ HIP_W, SH_W = 0.30, 0.40
 # (length along the move, width across it) in metres, ankle to ankle; Juchum-seogi is measured across
 STANCE_M = {'naranhi': (0.0, 0.30), 'moa_seogi': (0.0, 0.08), 'ap_seogi': (2.0 * FOOT, 0.05),
             'ap_gubi': (4.0 * FOOT, 0.12), 'dwit_gubi': (2.1 * FOOT, 0.0), 'beom_seogi': (1.2 * FOOT, 0.0),
-            'juchum_seogi': (0.0, 2.3 * FOOT), 'oen_seogi': (1.1 * FOOT, 0.0), 'kkoa_seogi': (0.5 * FOOT, 0.12)}
+            'juchum_seogi': (0.0, 2.3 * FOOT), 'oen_seogi': (1.1 * FOOT, 0.0), 'kkoa_seogi': (0.5 * FOOT, 0.12),
+            'hakdari_seogi': (0.0, 0.12)}
 FEET_SIDE_BY_SIDE = ('naranhi', 'moa_seogi', 'juchum_seogi')
 # knee angle (deg) the bent leg should show; None = legs as straight as the stance allows
-KNEE_TARGET = {'beom_seogi': 135, 'juchum_seogi': 120, 'kkoa_seogi': 120, 'dwit_gubi': 140}
+KNEE_TARGET = {'beom_seogi': 135, 'juchum_seogi': 120, 'kkoa_seogi': 120, 'dwit_gubi': 140, 'hakdari_seogi': 150}
+CRANE_LIFT_M = 0.42      # raised ankle height in a crane stance: about the standing knee (shin length)
 BACK_FOOT_TURN = {'dwit_gubi': 90, 'oen_seogi': 90}   # default 30 deg
 PX_PER_M, CX, CY = 300.0, 960.0, 600.0   # CY: feet stay inside a 1080-px frame up to 6 m from Junbi
 
@@ -38,6 +40,13 @@ def place_feet(prev, hold, errors):
     length = e.get('length_fl', length / FOOT) * FOOT
     width = e.get('width_fl', width / FOOT) * FOOT
     rgt = right_of(f)
+    if hold['stance'] == 'hakdari_seogi':      # stand on `lead`, the other foot drawn up beside the standing knee
+        sup = hold['lead'].lower()
+        up = 'r' if sup == 'l' else 'l'
+        base = prev[sup] if prev else np.zeros(2)
+        lift = e.get('lift_m', CRANE_LIFT_M)
+        return {sup: base, up: base + rgt * (1 if up == 'r' else -1) * width, 'f': f, 'lead': None,
+                'raised': (up, lift)}
     if hold['stance'] in FEET_SIDE_BY_SIDE:
         c = (prev['l'] + prev['r']) / 2 if prev else np.zeros(2)
         if hold['stance'] == 'juchum_seogi' and prev:   # step out sideways from the previous stance
@@ -56,6 +65,8 @@ def place_feet(prev, hold, errors):
 def skeleton(feet, stance, lift=None):
     """World joints (16, 3) from foot positions. Crude but anatomically consistent."""
     f, lead = feet['f'], feet['lead']
+    if stance == 'hakdari_seogi' and feet.get('raised') and lift is None:
+        lift = feet['raised']
     rgt = right_of(f)
     P = np.zeros((16, 3))
     foot_dir = {}
@@ -174,3 +185,13 @@ def write_npz(world, look, path, fps=30.0, noise_px=0.6, seed=0):
     np.savez_compressed(path, common=kp.astype(np.float32), native=kp.astype(np.float32),
                         found=np.ones(len(kp), bool), fps=fps, width=1920, height=1080, runtime_fps=0.0)
     return path
+
+
+def mat_points(world, look, half=5.0, depth_gain=0.25):
+    """Calibration points for mat.py as a real court camera would give them: the 4 corners of a 10 x 10 m mat
+    (floor metres, x East, y North) and where they appear in this synthetic camera. Same centring as write_npz."""
+    off = world[:, [J['l_ankle'], J['r_ankle']], :2].reshape(-1, 2).mean(0)
+    corners = np.array([[-half, -half], [half, -half], [half, half], [-half, half]])
+    P = np.c_[corners - off, np.zeros(4)]
+    uv = project(P, look, depth_gain)[:, :2]
+    return [[float(u), float(v), float(x), float(y)] for (u, v), (x, y) in zip(uv, corners)]

@@ -1,2 +1,2 @@
-url,start,end,short_name,form,division,noc,accuracy,presentation
-https://www.youtube.com/watch?v=p4Am-claHEU,HH:MM:SS,HH:MM:SS,worlds26_d3c1_01,taegeuk_?,,,,
+url,start,end,short_name,form,division,round,athlete_side,mat,noc,acc_J1,acc_J2,acc_J3,acc_J4,acc_J5,acc_J6,acc_J7,pre_J1,pre_J2,pre_J3,pre_J4,pre_J5,pre_J6,pre_J7,published_accuracy,published_presentation
+https://www.youtube.com/watch?v=p4Am-claHEU,HH:MM:SS,HH:MM:SS,worlds26_d3c1_01,koryo,,,left,config/mats/worlds26_court1.yaml,,,,,,,,,,,,,,,,,

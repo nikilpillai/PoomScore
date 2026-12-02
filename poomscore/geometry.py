@@ -169,3 +169,40 @@ def infer_camera_look(kp, v, widths, first_frames):
         return 'S' if a < 0 else 'N'   # a = dot(f, d) with f = N: facing the camera means d = S
     # f = N = b * r  ->  r = N if b > 0 -> d = W ; r = S -> d = E
     return 'W' if b > 0 else 'E'
+
+
+# ---------------- crane stance (hakdari-seogi) ----------------
+CRANE_SIDE_ON = 0.30   # hips narrower than this (x torso; ~0.6 square-on) = leg near profile, knee bend shows
+
+
+def crane_measurement(kp, v, frames, torso_px):
+    """Crane stance from one camera: which foot is raised, how high, and the standing knee's bend.
+
+    Heights are differences of image y (down = +), so they hold for any camera that is roughly level with the
+    mat, including a front-diagonal broadcast camera. The knee bend is in depth when the athlete faces the
+    camera, so it is only reported from frames where the hips look narrow (body near profile to the camera).
+
+    Returns {'gap_tl', 'lift_tl', 'knee_deg', 'raised'} (None where not measurable). gap_tl = how far the higher
+    ankle is above the lower one; lift_tl = raised ankle minus standing knee (+ = above the knee); both in torso
+    lengths.
+    """
+    gaps, lifts, knees, raised = [], [], [], []
+    for t in frames:
+        row, ok = kp[t], v[t]
+        if not all(ok[J[n]] for n in ('l_ankle', 'r_ankle', 'l_knee', 'r_knee')):
+            continue
+        yl, yr = row[J['l_ankle'], 1], row[J['r_ankle'], 1]
+        up, sup = ('l', 'r') if yl < yr else ('r', 'l')
+        gaps.append(abs(yl - yr) / torso_px)
+        lifts.append((row[J[f'{sup}_knee'], 1] - row[J[f'{up}_ankle'], 1]) / torso_px)
+        raised.append(up)
+        h, k, a = J[f'{sup}_hip'], J[f'{sup}_knee'], J[f'{sup}_ankle']
+        if ok[J['l_hip']] and ok[J['r_hip']]:
+            hip_w = np.linalg.norm(row[J['l_hip'], :2] - row[J['r_hip'], :2]) / torso_px
+            if hip_w < CRANE_SIDE_ON and ok[h]:
+                knees.append(angle_between(row[h, :2] - row[k, :2], row[a, :2] - row[k, :2]))
+    if len(gaps) < 2:
+        return {'gap_tl': None, 'lift_tl': None, 'knee_deg': None, 'raised': None}
+    return {'gap_tl': float(np.median(gaps)), 'lift_tl': float(np.median(lifts)),
+            'knee_deg': float(np.median(knees)) if len(knees) >= max(2, len(gaps) // 3) else None,
+            'raised': max(set(raised), key=raised.count)}
