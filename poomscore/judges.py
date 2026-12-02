@@ -100,21 +100,43 @@ def halo(df):
     return round(float(np.corrcoef(ra[ok], rp[ok])[0, 1]), 3)
 
 
-def compare(model_acc, M):
-    """PoomScore Accuracy vs each panel. Returns per-performance error and how many judges were further from
-    their colleagues than the model was from the whole panel."""
+def panel_matrix(df, part='acc'):
+    """Judge matrix for a table that may hold only the published panel score for some rows.
+
+    Rows with judge columns use them; rows without any use `published_accuracy` / `published_presentation`
+    as a one-column 'panel' (official score known, spread between judges unknown)."""
+    cols = judge_cols(df, part)
+    M = df[cols].to_numpy(float) if cols else np.full((len(df), 1), np.nan)
+    pub = f'published_{"accuracy" if part == "acc" else "presentation"}'
+    if pub in df.columns:
+        none = ~np.isfinite(M).any(1)
+        if none.any():
+            M = np.c_[M, np.where(none, df[pub].to_numpy(float), np.nan)]
+    return M
+
+
+def compare(model, M):
+    """Model score vs each panel (Accuracy or Presentation). With 2+ judges in a row: the model's distance from
+    the panel mean next to each judge's distance from the other judges, and whether the model sits inside the
+    panel's range. With only the published panel score: the distance from it, the rest left empty."""
     M = np.asarray(M, float)
-    model_acc = np.asarray(model_acc, float)
+    model = np.asarray(model, float)
     off = official(M)
     rows = []
     for i in range(len(M)):
         row = M[i][np.isfinite(M[i])]
-        loo = [abs(row[j] - np.delete(row, j).mean()) for j in range(len(row))]
-        err = abs(model_acc[i] - row.mean())
-        rows.append({'model': model_acc[i], 'official': round(off[i], 3), 'model_minus_official': round(model_acc[i] - off[i], 3),
-                     'model_vs_panel_mean': round(err, 3), 'judge_vs_others_mean': round(float(np.mean(loo)), 3),
-                     'inside_panel_range': bool(row.min() - 1e-9 <= model_acc[i] <= row.max() + 1e-9),
-                     'judges_further_out_than_model': int(sum(l > err for l in loo)), 'n_judges': len(row)})
+        r = {'model': model[i], 'official': round(off[i], 3), 'model_minus_official': round(model[i] - off[i], 3),
+             'n_judges': len(row)}
+        if len(row) >= 2:
+            loo = [abs(row[j] - np.delete(row, j).mean()) for j in range(len(row))]
+            err = abs(model[i] - row.mean())
+            r.update({'model_vs_panel_mean': round(err, 3), 'judge_vs_others_mean': round(float(np.mean(loo)), 3),
+                      'inside_panel_range': bool(row.min() - 1e-9 <= model[i] <= row.max() + 1e-9),
+                      'judges_further_out_than_model': int(sum(l > err for l in loo))})
+        else:
+            r.update({'model_vs_panel_mean': round(abs(model[i] - off[i]), 3), 'judge_vs_others_mean': np.nan,
+                      'inside_panel_range': np.nan, 'judges_further_out_than_model': np.nan})
+        rows.append(r)
     return pd.DataFrame(rows)
 
 
@@ -150,17 +172,17 @@ def main():
     if a.clips:
         df = pd.read_csv(a.clips)
         got = load_results(a.results)
-        df = df[df['short_name'].isin(got)].copy()
+        df = df[df['short_name'].isin(got)].copy().reset_index(drop=True)
         if df.empty:
             print('no clip has both judge scores and a PoomScore result yet'); return
         df['poomscore'] = df['short_name'].map(got)
-        cmp = compare(df['poomscore'], df[judge_cols(df)].to_numpy(float))
-        out = pd.concat([df[['short_name', 'form']].reset_index(drop=True), cmp], axis=1)
+        cmp = compare(df['poomscore'], panel_matrix(df))
+        out = pd.concat([df[['short_name', 'form']], cmp], axis=1)
         out.to_csv(a.out, index=False)
         print(out.to_string(index=False))
         print(f"\nmodel vs panel mean: {out.model_vs_panel_mean.mean():.3f} | "
               f"a judge vs the other judges: {out.judge_vs_others_mean.mean():.3f} | "
-              f"inside panel range: {out.inside_panel_range.mean():.0%}")
+              f"inside panel range: {pd.to_numeric(out.inside_panel_range, errors='coerce').mean():.0%}")
 
 
 if __name__ == '__main__':

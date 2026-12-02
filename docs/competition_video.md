@@ -5,7 +5,7 @@ Two competition sources, two jobs:
 | | World Championships, Chuncheon 2026 | USATKD National Championships 2026 |
 |---|---|---|
 | Video | every court streamed on the World Taekwondo YouTube channel, VODs kept (e.g. Day 3 Court 1: https://www.youtube.com/watch?v=p4Am-claHEU) | USATKD YouTube channel livestreams (per the events team) |
-| Judge scores | per-judge Accuracy / Presentation in the official result book | six scoring databases from USATKD (Nov 30 2026): 3,216 recognized form performances, 5 judges each |
+| Judge scores | per-judge Accuracy / Presentation on the broadcast result graphic, 7 judges, each form (checked Dec 2 2026, see below) | six scoring databases from USATKD (Nov 30 2026): 3,216 recognized form performances, 5 judges each |
 | Use in PoomScore | **main test set**: PoomScore Accuracy vs the same panel, clip by clip | **human baseline**: how far one judge sits from the rest of the panel; bias checks |
 | Forms | Taegeuk 4-8, Koryo, Keumgang, Taebaek and up | Taegeuk 1-8, Koryo (231 form performances incl. pairs/teams), Keumgang (274), and up |
 
@@ -13,24 +13,42 @@ Neither source has per-deduction judge records: USATKD confirmed the scoring sys
 Presentation number per judge per form. So PoomScore is compared at the score level (its 4.0 minus deductions
 vs each judge's Accuracy), and its individual deductions are checked by eye on the video.
 
+## Where the Worlds judge scores are
+
+Not in the result books: the official WT result documents (Hong Kong 2024 format) give only the panel's Accuracy,
+Presentation and total per game, and no form names. They are **on the broadcast**:
+
+- During each performance, the arena scoreboard in shot shows the division, the form number and name
+  (e.g. "2 - TAEBAEK") and the clock.
+- About 20 s after the athletes finish, a full-width graphic ("Recognized - <division> RESULT") lists, for each
+  athlete, the 7 judges' Accuracy (top row) and Presentation (bottom row) for that form, with the official scores.
+  Checked on Day 3 Court 1 at 1:00:32 (Male Under 60, Round of 32, form 2, Biser HRISTOV, BUL): Accuracy 3.3 3.2
+  3.6 3.4 3.8 3.6 3.5 -> 3.480 and Presentation 5.3 5.4 5.3 5.4 5.3 5.2 5.6 -> 5.340, which the drop-high-and-low
+  average reproduces exactly. This is the example row in `scripts/clips.csv`.
+- Shortly after, a smaller graphic gives each form's panel Accuracy and Presentation and the match winner.
+
+Pause on the result graphic at full screen and 1080p to read the numbers. Elimination rounds put two athletes on
+the mat at once; both athletes' rows are on the same graphic, so one match gives two clip rows per form.
+
 ## Getting a Worlds clip ready
 
 1. **Pick performances.** Recognized individual, forms with a file in `config/forms/` (Taegeuk 1-8, Koryo,
    Keumgang). Koryo and Keumgang come up in almost every senior division, so they give the most clips.
-2. **Fill a row of `scripts/clips.csv`**: url, start/end (`HH:MM:SS`), a short name, the form, division, round,
-   and which athlete to follow (`athlete_side`: `left` / `right` as seen on screen; two athletes perform side
-   by side in elimination rounds), the mat calibration file for that court camera, and the judge columns
-   `acc_J1..` / `pre_J1..` from the result book (leave unused seats empty).
+2. **Fill a row of `scripts/clips.csv` per athlete per form**: url, start/end (`HH:MM:SS`), a short name, the
+   form, division, round, an athlete id (`athlete`, e.g. `BUL_HRISTOV`; both forms of one athlete share it, so
+   the model is never tested on someone it trained on), which athlete to follow (`athlete_side`: `left` /
+   `right` as seen on screen), the mat calibration file for that court camera, and the 7 judges' scores from the
+   result graphic (`acc_J1..7`, `pre_J1..7`). If only the panel score is known, fill `published_accuracy` /
+   `published_presentation` and leave the judge columns empty.
 3. **Download and trim**: `python scripts/get_clips.py scripts/clips.csv videos/competition` (needs yt-dlp and
    ffmpeg; if YouTube blocks Colab, run it on a laptop). Keep the stream's native frame rate.
 4. **Calibrate the mat once per court camera** (`config/mats/README.md`): 4+ mat points -> homography. This is
    what lets one camera measure stances in every direction (see below).
-5. **Keypoints**: `python -m poomscore.extract --video-dir videos/competition --out-dir keypoints/competition
-   --athlete left` (run left and right clips as separate folders).
-6. **Score**: `python -m poomscore.score --frontal keypoints/competition/<clip>__rtmpose_halpe26.npz
-   --form koryo --mat config/mats/<court>.yaml --out results/worlds/<short_name>`
-7. **Compare with the panel**: `python -m poomscore.judges --clips scripts/clips.csv --results results/worlds
-   --out results/worlds_vs_judges.csv`
+5. **Run everything**: `python -m poomscore.worlds --clips scripts/clips.csv --videos videos/competition
+   --keypoints keypoints/competition --out results/worlds` (or `notebooks/worlds_runner.ipynb` on Colab).
+   Per clip: keypoints (following the athlete on the given side), rule-based score on the mat plane, floor
+   diagram, features. Over all clips: `dataset.csv`, `vs_judges.csv` and the learned layer's cross-validated
+   report in `model/report.json`. Forms without a file in `config/forms/` are skipped.
 
 ## One camera: what changes
 

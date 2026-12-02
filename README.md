@@ -61,7 +61,7 @@ guidelines. World Championships broadcasts have one camera, so a mat calibration
 now maps heels and toes onto the floor from a single view; on synthetic performances one calibrated camera
 finds the same planted errors as the two-camera setup.
 
-**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction, a too-narrow riding stance and a stop of over 3 seconds at the right movements, doesn't count a deliberate slow movement as a stop, and catches a crane stance held too low or not at all (`tests/`, 34 tests). The real test is next: World Championships clips scored against their own judging panels.
+**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction, a too-narrow riding stance and a stop of over 3 seconds at the right movements, doesn't count a deliberate slow movement as a stop, and catches a crane stance held too low or not at all (`tests/`, 40 tests). The real test is next: World Championships clips scored against their own judging panels.
 
 ## How it works
 
@@ -74,7 +74,12 @@ flowchart LR
     M --> A["Align to the form's<br/>known sequence"]
     A --> R["Check WT rules"]
     R --> L["Deduction log<br/>JSON · CSV · video"]
+    L --> FE["Features<br/>rules + motion"]
+    FE --> ML["Learned layer<br/>predicts panel score"]
+    ML --> JC["Compare with<br/>7-judge panel"]
 ```
+
+The learned layer and how it is tested: [`docs/scoring_model.md`](docs/scoring_model.md).
 
 - **Foot positions, not hip angles.** The front camera gives each foot's East-West position and the side camera its North-South position, so every stance gets real floor coordinates.
 - **Body-relative units.** Distances are in the athlete's own foot lengths, so athletes of any size compare fairly.
@@ -117,6 +122,9 @@ python -m poomscore.calibrate --loo --kp-dir keypoints/ --out results/
 python -m poomscore.extract --video-dir videos/competition --out-dir keypoints/competition --athlete left
 python -m poomscore.score --frontal keypoints/competition/<clip>.npz --form keumgang --mat config/mats/<court>.yaml --out results/worlds/<clip>
 
+# World Championships clips end to end: keypoints, scores, features, judges, learned model (or notebooks/worlds_runner.ipynb)
+python -m poomscore.worlds --clips scripts/clips.csv --videos videos/competition --keypoints keypoints/competition --out results/worlds
+
 # human judging panels: agreement statistics, and PoomScore vs the panel on scored clips
 python -m poomscore.judges --panel data/nationals2026_judge_scores_clean.csv --out results/nationals_panel.json
 python -m poomscore.judges --clips scripts/clips.csv --results results/worlds --out results/worlds_vs_judges.csv
@@ -135,6 +143,7 @@ Google Colab: [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Fo
 - [ ] Own recordings with deliberate, logged mistakes, judged blind by a certified instructor
 - [x] Judge-agreement baseline from the 2026 USATKD Nationals scoring databases; WT scoring guidelines in the stance config (Dec 2026)
 - [x] Koryo and Keumgang form files, crane stance, single-camera mat calibration, side-by-side athlete selection (Dec 2026)
+- [x] Worlds pipeline: per-judge scores located on the broadcast result graphic; features and learned layer (Dec 2026)
 - [ ] Score World Championships clips (Koryo, Keumgang, Taegeuk 4-8) and compare with their judging panels
 - [ ] Check form files against the Kukkiwon Textbook and video (chest direction in Keumgang's riding stances)
 - [ ] Hand techniques, kick height, balance, kihap (audio) (Feb 2027)
@@ -153,10 +162,10 @@ Google Colab: [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Fo
 ## Repository layout
 
 ```
-poomscore/   extract · score · floor · mat · geometry · segment · deductions · judges · report · calibrate · synth
+poomscore/   extract · score · floor · mat · geometry · segment · deductions · features · model · judges · worlds · report · calibrate · synth
 config/      wt_accuracy_rules.yaml · stances.yaml · forms/ (Taegeuk 1-8, Koryo, Keumgang) · mats/
 docs/        rule sheet · results on Taegeuk 1-8 · Nationals judge agreement · competition footage · figures
-notebooks/   Colab runner
+notebooks/   Colab runners (Mendeley reference set, World Championships clips)
 scripts/     competition clips · mat frame grid · Nationals database import
 tests/       synthetic performances with planted errors
 ```

@@ -31,6 +31,8 @@ CFG = os.path.join(ROOT, 'config')
 FACING_SMALL_DEG = 25   # D01 above this
 FACING_BIG_DEG = 60     # D02 above this
 STOP_S = 3.0            # T03
+SLOW_WINDOW_S = (4.0, 9.0)   # USATKD 2026: 5- and 8-second movements may take 4-9 s (outside: lower Presentation)
+SLOW_FAST_S = 2.5            # a designated slow movement held for less than this = done at speed (T01, -0.1)
 MAX_FORM_S = 90.0       # FS01
 GAP = 1.2               # alignment gap penalty
 HOLD_STILL = 0.50       # torso lengths/s: real keypoint jitter needs more room than synthetic
@@ -530,6 +532,15 @@ def score(views, form, rules=None, stances=None, video_name='', mat=None):
                     log.add('S01', exp, h.t_start, h.t_end, h.start, meas, want, cam_note, 0.7,
                             f'{exp["stance"]} {detail}')
 
+        # --- designated slow movement done fast (T01) ---
+        # The feet stay still for the whole slow movement, so the stop's length is its duration (plus any pause).
+        # Review flag until checked on competition video: a stop cut short by a keypoint glitch looks the same.
+        if exp.get('slow_s') and not is_ready:
+            row['slow_s'] = round(h.duration, 2)
+            if h.duration < SLOW_FAST_S:
+                log.flag('slow_too_fast', h.t_start, h.start,
+                         f'moves {row["moves"]}: {exp["slow_s"]}-second movement took {h.duration:.1f}s '
+                         f'(T01 -0.1 if confirmed; 4-9 s expected)')
         # --- stop >= 3 s (T03) ---
         # slow movements (Taegeuk 6-8) hold the stance for ~5 s on purpose: only time past that counts
         allowed = STOP_S + float(exp.get('slow_s', 0))
@@ -561,8 +572,9 @@ def score(views, form, rules=None, stances=None, video_name='', mat=None):
 def save_rows(rows, path):
     if not rows:
         return
+    fields = list(dict.fromkeys(k for r in rows for k in r))    # some rows carry extra keys (slow_s)
     with open(path, 'w', newline='') as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader(); w.writerows(rows)
 
 
