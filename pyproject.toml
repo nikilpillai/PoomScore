@@ -9,7 +9,7 @@ description = "Rule-based Accuracy scoring of taekwondo poomsae from video, ever
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Nikil Pillai"}]
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 keywords = ["taekwondo", "poomsae", "pose-estimation", "computer-vision", "sports-analytics"]
 classifiers = [
     "Programming Language :: Python :: 3",

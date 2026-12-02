@@ -3,7 +3,7 @@
 **Rule-based scoring of taekwondo poomsae from video. Every deduction comes with a timestamp, a movement number and the World Taekwondo rule it breaks.**
 
 [![tests](https://github.com/nikilpillai/poomscore/actions/workflows/tests.yml/badge.svg)](https://github.com/nikilpillai/poomscore/actions/workflows/tests.yml)
-![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
+![python](https://img.shields.io/badge/python-3.9%2B-3776AB)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![status](https://img.shields.io/badge/status-research%20in%20progress-orange)
 
