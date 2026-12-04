@@ -13,6 +13,7 @@ import argparse
 import glob
 import os
 import re
+import sys
 import time
 
 import numpy as np
@@ -61,10 +62,12 @@ def onnx_device():
         raise RuntimeError('onnxruntime is broken (usually after uninstalling onnxruntime with onnxruntime-gpu '
                            'present). Fix: pip uninstall -y onnxruntime onnxruntime-gpu && '
                            'pip install --force-reinstall --no-deps onnxruntime-gpu') from e
+    if os.environ.get('POOMSCORE_DEVICE'):   # override: cpu, cuda or mps
+        return os.environ['POOMSCORE_DEVICE']
     if 'CUDAExecutionProvider' in prov:
         return 'cuda'
-    if 'CoreMLExecutionProvider' in prov:   # Apple silicon laptop, for the non-Colab build
-        return 'mps'
+    # Apple silicon: CPU, not CoreML. onnxruntime's CoreML provider fails on the YOLOX detector
+    # ("CoreML static output shape ({1,1,1,8400,8400}) and inferred shape ({1,8400}) have different ranks").
     return 'cpu'
 
 
@@ -76,7 +79,7 @@ class RTMPoseRunner:
     def __init__(self, mode='performance', device=None):
         self.device = device or onnx_device()
         from rtmlib import BodyWithFeet
-        if self.device == 'cpu':
+        if self.device == 'cpu' and sys.platform != 'darwin':
             print('WARNING: RTMPose on CPU runs ~0.3 fps (the 40-minute problem). '
                   'In Colab: Runtime > Change runtime type > T4 GPU, then '
                   'pip uninstall onnxruntime && pip install onnxruntime-gpu')
@@ -212,9 +215,12 @@ def main():
     ap.add_argument('--filter', default='', help="substring filter, e.g. 'Taegeuk_3' or 'Frontal'")
     ap.add_argument('--max-videos', type=int)
     ap.add_argument('--max-frames', type=int, help='e.g. 300 for a quick smoke test')
+    ap.add_argument('--device', choices=['cpu', 'cuda', 'mps'], help='default: cuda if available, else cpu')
     ap.add_argument('--athlete', default='largest', choices=['largest', 'left', 'right'],
                     help='which person to track when two athletes perform side by side (as seen on screen)')
     a = ap.parse_args()
+    if a.device:
+        os.environ['POOMSCORE_DEVICE'] = a.device
     run_all(a.video_dir, a.out_dir, a.model, a.filter, a.max_videos, a.max_frames, athlete=a.athlete)
 
 
