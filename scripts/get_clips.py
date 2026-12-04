@@ -8,6 +8,7 @@ cookies.txt file (any "Get cookies.txt" browser extension) and pass it as the th
 """
 import csv
 import os
+import shutil
 import subprocess
 import sys
 
@@ -16,12 +17,16 @@ def main(csv_path, out_dir, cookies=None):
     os.makedirs(out_dir, exist_ok=True)
     with open(csv_path) as f:
         rows = list(csv.DictReader(f))
+    done = {}
     for r in rows:
         if 'HH' in r['start'] or 'HH' in r['end']:
             print('skip (fill in times):', r['short_name']); continue
         out = os.path.join(out_dir, r['short_name'] + '.mp4')
+        key = (r['url'], r['start'], r['end'])
         if os.path.exists(out):
-            print('have', out); continue
+            print('have', out); done.setdefault(key, out); continue
+        if key in done:          # the other athlete of the same match: same footage
+            shutil.copy(done[key], out); print('copied', out); continue
         raw = os.path.join(out_dir, r['short_name'] + '_raw.mp4')
         cmd = ['yt-dlp', '-q', '-f', 'bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]',
                '--download-sections', f"*{r['start']}-{r['end']}", '-o', raw, r['url']]
@@ -31,6 +36,7 @@ def main(csv_path, out_dir, cookies=None):
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-preset', 'veryfast',
                         '-c:a', 'aac', out], check=True)   # keep audio: kihap detection (Demo 3) needs it
         os.remove(raw)
+        done[key] = out
         print('saved', out)
 
 
