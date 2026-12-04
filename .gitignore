@@ -8,6 +8,8 @@ keypoints/
 *.mp4
 *.mov
 results/
+data/
+*.accdb
 config/stances_calibrated.yaml
 .ipynb_checkpoints/
 *.egg-info/

@@ -1,0 +1,56 @@
+# Keumgang (2nd Dan). DRAFT, same format as taegeuk_1.yaml. 27 movements, kihap at 11 and 21.
+#
+# Sequence and directions: Kukkiwon synoptic table as reproduced by the Danish federation (DTaF poomse book,
+# chung-un.dk/.../P2.pdf), cross-checked with nbtkda.com/keumgang (kihap on the 1st and 3rd stomp with mountain
+# block) and the USATKD referee slides (Nov 14 2026).
+# Direction labels: Ga = N (front), Na = S, Da = W, Ra = E. `lead` is the FRONT foot; for hakdari_seogi it is the
+# SUPPORTING (standing) leg, which is how Kukkiwon names the crane stance ("oreun hakdari" = standing on the right).
+#
+# Timed movements:
+#   - Keumgang makki in crane stance (8, 15, 18, 25): 8 s in the USATKD Nov 2026 slides (window 4-9 s).
+#     The USATKD slide numbers them 8, 16, 18, 25; this file follows the Kukkiwon table (8, 15, 18, 25).
+#     nbtkda.com lists a June 2024 change of Keumgang makki to 5 s. The two sources disagree: ask the referee chair.
+#   - Arae hechyeo makki in parallel stance (13, 23): 5 s. The USATKD slide numbers them 12, 23.
+#   - 12 and 22 (anpalmok momtong hechyeo makki in riding stance) are slow in the Kukkiwon table (~5 s).
+#   slow_s only relaxes the "stop over 3 s" check (T03), so a generous value can't create a deduction.
+#
+# DIRECTION IS NOT SCORED for the riding and crane stances (facing_check: false). The table gives where the eyes
+# look and where the feet go, not where the chest faces, so `facing` below is the chest direction implied by the
+# feet line (riding stance: feet lie across the facing). Confirm the chest direction against the Kukkiwon video,
+# then remove facing_check: false hold by hold. Stance width, knee bend and crane-stance height are still scored.
+# `floor` is schematic, in steps (x East, y North), for the floor diagram only.
+form: keumgang
+name: Keumgang
+movements: 27
+kihap_moves: [11, 21]
+draft: true
+holds:
+  - {hold: 0,  moves: [junbi], stance: naranhi, lead: none, facing: N, technique: "gibon junbi", floor: [0, -0.15]}
+  - {hold: 1,  moves: [1],  stance: ap_gubi,   lead: L, facing: N, technique: "anpalmok momtong hechyeo makki", floor: [0, 1]}
+  - {hold: 2,  moves: [2],  stance: ap_gubi,   lead: R, facing: N, technique: "batangson teok chigi", floor: [0, 2]}
+  - {hold: 3,  moves: [3],  stance: ap_gubi,   lead: L, facing: N, technique: "batangson teok chigi", floor: [0, 3]}
+  - {hold: 4,  moves: [4],  stance: ap_gubi,   lead: R, facing: N, technique: "batangson teok chigi", floor: [0, 4]}
+  - {hold: 5,  moves: [5],  stance: dwit_gubi, lead: L, facing: N, technique: "hansonnal momtong an makki (step back)", floor: [0, 3]}
+  - {hold: 6,  moves: [6],  stance: dwit_gubi, lead: R, facing: N, technique: "hansonnal momtong an makki (step back)", floor: [0, 2]}
+  - {hold: 7,  moves: [7],  stance: dwit_gubi, lead: L, facing: N, technique: "hansonnal momtong an makki (step back)", floor: [0, 1]}
+  - {hold: 8,  moves: [8],  stance: hakdari_seogi, lead: R, facing: N, facing_check: false, technique: "keumgang makki, eyes W (8-second movement)", slow_s: 8, floor: [0, 1]}
+  - {hold: 9,  moves: [9],  stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "keun doljjeogwi, left foot set down to W", floor: [-0.8, 1]}
+  - {hold: 10, moves: [10], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "dollyeo keun doljjeogwi (360 deg turn, moving W)", floor: [-2, 1]}
+  - {hold: 11, moves: [11], stance: juchum_seogi, lead: none, facing: W, facing_check: false, technique: "santeul makki with stomp, eyes N (kihap)", floor: [-2, 1.6]}
+  - {hold: 12, moves: [12], stance: juchum_seogi, lead: none, facing: E, facing_check: false, technique: "anpalmok momtong hechyeo makki (180 deg turn, slow)", slow_s: 5, floor: [-2, 1.7]}
+  - {hold: 13, moves: [13], stance: naranhi, lead: none, facing: E, facing_check: false, technique: "arae hechyeo makki (5-second movement)", slow_s: 5, floor: [-2, 1.6]}
+  - {hold: 14, moves: [14], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "santeul makki with stomp, eyes W (180 deg turn)", floor: [-2, 1]}
+  - {hold: 15, moves: [15], stance: hakdari_seogi, lead: L, facing: N, facing_check: false, technique: "keumgang makki, eyes E (8-second movement)", slow_s: 8, floor: [-2, 1]}
+  - {hold: 16, moves: [16], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "keun doljjeogwi, right foot set down to E", floor: [-1.2, 1]}
+  - {hold: 17, moves: [17], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "dollyeo keun doljjeogwi (360 deg turn, moving E)", floor: [0, 1]}
+  - {hold: 18, moves: [18], stance: hakdari_seogi, lead: L, facing: N, facing_check: false, technique: "keumgang makki, eyes E (8-second movement)", slow_s: 8, floor: [0, 1]}
+  - {hold: 19, moves: [19], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "keun doljjeogwi, right foot set down to E", floor: [0.8, 1]}
+  - {hold: 20, moves: [20], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "dollyeo keun doljjeogwi (360 deg turn, moving E)", floor: [2, 1]}
+  - {hold: 21, moves: [21], stance: juchum_seogi, lead: none, facing: E, facing_check: false, technique: "santeul makki with stomp, eyes N (kihap)", floor: [2, 1.6]}
+  - {hold: 22, moves: [22], stance: juchum_seogi, lead: none, facing: W, facing_check: false, technique: "anpalmok momtong hechyeo makki (180 deg turn, slow)", slow_s: 5, floor: [2, 1.7]}
+  - {hold: 23, moves: [23], stance: naranhi, lead: none, facing: W, facing_check: false, technique: "arae hechyeo makki (5-second movement)", slow_s: 5, floor: [2, 1.6]}
+  - {hold: 24, moves: [24], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "santeul makki with stomp, eyes E (180 deg turn)", floor: [2, 1]}
+  - {hold: 25, moves: [25], stance: hakdari_seogi, lead: R, facing: N, facing_check: false, technique: "keumgang makki, eyes W (8-second movement)", slow_s: 8, floor: [2, 1]}
+  - {hold: 26, moves: [26], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "keun doljjeogwi, left foot set down to W", floor: [1.2, 1]}
+  - {hold: 27, moves: [27], stance: juchum_seogi, lead: none, facing: N, facing_check: false, technique: "dollyeo keun doljjeogwi (360 deg turn, moving W)", floor: [0, 1]}
+  - {hold: 28, moves: [baro], stance: naranhi, lead: none, facing: N, technique: "baro: gibon junbi (ends slightly in front of the start)", floor: [0, 0.85]}

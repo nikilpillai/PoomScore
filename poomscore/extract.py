@@ -114,12 +114,20 @@ def bbox_area(c):
     return 0.0 if len(xy) < 2 else float(np.ptp(xy[:, 0]) * np.ptp(xy[:, 1]))
 
 
-def pick_index(cps, prev_center):
-    """Largest person on the first frame, then whoever is closest to the previous hip position."""
+def pick_index(cps, prev_center, athlete='largest'):
+    """First frame: the largest person, or with athlete='left'/'right' the leftmost/rightmost of the people at
+    least 40% as large as the largest (two athletes perform side by side in WT/USATKD elimination rounds; the
+    referees and coaches are smaller in frame). Then whoever is closest to the previous hip position."""
     if not cps:
         return None
     if prev_center is None:
-        return int(np.argmax([bbox_area(c) for c in cps]))
+        areas = np.array([bbox_area(c) for c in cps])
+        if athlete in ('left', 'right'):
+            big = [i for i in range(len(cps)) if areas[i] >= 0.4 * areas.max() and np.all(np.isfinite(hip_center(cps[i])))]
+            if big:
+                xs = [hip_center(cps[i])[0] for i in big]
+                return big[int(np.argmin(xs) if athlete == 'left' else np.argmax(xs))]
+        return int(np.argmax(areas))
     d = []
     for c in cps:
         hc = hip_center(c)
@@ -128,7 +136,7 @@ def pick_index(cps, prev_center):
 
 
 # ---------- extraction ----------
-def extract(runner, path, out_path, max_frames=None, progress=True):
+def extract(runner, path, out_path, max_frames=None, progress=True, athlete='largest'):
     import cv2
     if os.path.exists(out_path):
         return out_path
@@ -154,7 +162,7 @@ def extract(runner, path, out_path, max_frames=None, progress=True):
             break
         people = runner(frame, int(round(i * 1000.0 / fps)))
         cps = [to_common(p, runner.name) for p in people]
-        k = pick_index(cps, prev)
+        k = pick_index(cps, prev, athlete)
         if k is None:
             common.append(np.full((len(COMMON), 3), np.nan, np.float32)); native.append(None); found.append(False)
         else:
@@ -175,7 +183,7 @@ def extract(runner, path, out_path, max_frames=None, progress=True):
 
 
 def run_all(video_dir, out_dir, model='rtmpose_halpe26', filt='', max_videos=None, max_frames=None,
-            runner=None):
+            runner=None, athlete='largest'):
     os.makedirs(out_dir, exist_ok=True)
     vids = find_videos(video_dir, filt)
     if max_videos:
@@ -187,7 +195,7 @@ def run_all(video_dir, out_dir, model='rtmpose_halpe26', filt='', max_videos=Non
     runner = runner or RUNNERS[model]()
     done = []
     for v in todo:
-        out = extract(runner, v, kp_path(out_dir, video_id(v, video_dir), model), max_frames)
+        out = extract(runner, v, kp_path(out_dir, video_id(v, video_dir), model), max_frames, athlete=athlete)
         d = np.load(out)
         print(f'  {video_id(v, video_dir)} | {form_of(v)} | {view_of(v)} | '
               f'{len(d["found"])} frames | {float(d["runtime_fps"]):.1f} fps | '
@@ -204,8 +212,10 @@ def main():
     ap.add_argument('--filter', default='', help="substring filter, e.g. 'Taegeuk_3' or 'Frontal'")
     ap.add_argument('--max-videos', type=int)
     ap.add_argument('--max-frames', type=int, help='e.g. 300 for a quick smoke test')
+    ap.add_argument('--athlete', default='largest', choices=['largest', 'left', 'right'],
+                    help='which person to track when two athletes perform side by side (as seen on screen)')
     a = ap.parse_args()
-    run_all(a.video_dir, a.out_dir, a.model, a.filter, a.max_videos, a.max_frames)
+    run_all(a.video_dir, a.out_dir, a.model, a.filter, a.max_videos, a.max_frames, athlete=a.athlete)
 
 
 if __name__ == '__main__':

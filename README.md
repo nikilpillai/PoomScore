@@ -3,7 +3,7 @@
 **Rule-based scoring of taekwondo poomsae from video. Every deduction comes with a timestamp, a movement number and the World Taekwondo rule it breaks.**
 
 [![tests](https://github.com/nikilpillai/poomscore/actions/workflows/tests.yml/badge.svg)](https://github.com/nikilpillai/poomscore/actions/workflows/tests.yml)
-![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
+![python](https://img.shields.io/badge/python-3.9%2B-3776AB)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![status](https://img.shields.io/badge/status-research%20in%20progress-orange)
 
@@ -48,7 +48,25 @@ from a front stance, not yet enough to catch a front stance that is slightly sho
 The first version judged direction from the hips, which turn 30-45° during correct blocks, and scored Taegeuk 1
 at 0.7. PoomScore now places both feet on the floor with two cameras and reads direction from the toes.
 
-**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction, a too-narrow riding stance and a stop of over 3 seconds at the right movements, and doesn't count a deliberate slow movement as a stop (`tests/`, 21 tests). The real test, recorded performances with deliberate mistakes marked blind by a certified judge, is next.
+**Does it catch mistakes? (Demo 2, Dec 2026).** Known mistakes written into the real Mendeley keypoints are
+caught at the right move up to 95% of the time, but the settings that catch the most also deduct about one
+correct stop in three. Learning stance ranges from the other forms halves false alarms on the reference
+performances. Full results, figures and the trade-off: [`docs/demo2_results.md`](docs/demo2_results.md).
+
+**How much judges agree (the yardstick).** USA Taekwondo shared the scoring databases from the 2026 National
+Championships: 3,216 recognized form performances, each scored by 5 judges. One judge's Accuracy is on average
+**0.157** from the other four judges' average (single-judge ICC 0.69; Presentation 0.84). A model that lands
+about 0.16 from the panel is judging like one more judge. Judges who score a performer's Accuracy above their
+colleagues also tend to score Presentation above them (within-panel correlation 0.33), though the two are meant
+to be separate. Write-up: [`docs/nationals_2026_judges.md`](docs/nationals_2026_judges.md).
+
+**Black-belt forms and competition video (Dec 2026).** Form files for Koryo and Keumgang; Keumgang's crane stance
+is checked for raised-foot height and standing-knee bend, the deductions drawn in the WT referees' scoring
+guidelines. World Championships broadcasts have one camera, so a mat calibration (four known points on the mat)
+now maps heels and toes onto the floor from a single view; on synthetic performances one calibrated camera
+finds the same planted errors as the two-camera setup.
+
+**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction, a too-narrow riding stance and a stop of over 3 seconds at the right movements, doesn't count a deliberate slow movement as a stop, and catches a crane stance held too low or not at all (`tests/`, 41 tests). The real test is next: World Championships clips scored against their own judging panels.
 
 ## How it works
 
@@ -61,7 +79,12 @@ flowchart LR
     M --> A["Align to the form's<br/>known sequence"]
     A --> R["Check WT rules"]
     R --> L["Deduction log<br/>JSON · CSV · video"]
+    L --> FE["Features<br/>rules + motion"]
+    FE --> ML["Learned layer<br/>predicts panel score"]
+    ML --> JC["Compare with<br/>7-judge panel"]
 ```
+
+The learned layer and how it is tested: [`docs/scoring_model.md`](docs/scoring_model.md).
 
 - **Foot positions, not hip angles.** The front camera gives each foot's East-West position and the side camera its North-South position, so every stance gets real floor coordinates.
 - **Body-relative units.** Distances are in the athlete's own foot lengths, so athletes of any size compare fairly.
@@ -77,6 +100,7 @@ flowchart LR
 | D02 | 0.3 | wrong direction: both feet's toes and the foot order agree | scored |
 | T03 | 0.3 | stop of 3 s or longer (slow movements excepted) | scored |
 | FS01 | 0.3 | form over 90 s (final score) | scored |
+| S01 / HK01 | 0.1 / 0.3 | crane stance: raised foot below the knee or standing leg straight / foot never raised | scored (Keumgang) |
 | F02 | 0.1 | foot placed twice into a stance | review flag |
 | H01, K01, B01, KH01, E01 | 0.1-0.3 | hands, kicks, balance, kihap, eyesight | planned |
 
@@ -99,6 +123,17 @@ python -m poomscore.score --kp-dir keypoints/ --out results/
 # false-alarm check on reference performances: textbook vs leave-one-form-out learned ranges
 python -m poomscore.calibrate --loo --kp-dir keypoints/ --out results/
 
+# one competition camera: calibrate the mat once per court (config/mats/README.md), follow one athlete
+python -m poomscore.extract --video-dir videos/competition --out-dir keypoints/competition --athlete left
+python -m poomscore.score --frontal keypoints/competition/<clip>.npz --form keumgang --mat config/mats/<court>.yaml --out results/worlds/<clip>
+
+# World Championships clips end to end: keypoints, scores, features, judges, learned model (or notebooks/worlds_runner.ipynb)
+python -m poomscore.worlds --clips scripts/clips.csv --videos videos/competition --keypoints keypoints/competition --out results/worlds
+
+# human judging panels: agreement statistics, and PoomScore vs the panel on scored clips
+python -m poomscore.judges --panel data/nationals2026_judge_scores_clean.csv --out results/nationals_panel.json
+python -m poomscore.judges --clips scripts/clips.csv --results results/worlds --out results/worlds_vs_judges.csv
+
 # floor diagram + overlay video
 python -m poomscore.report --result results/taegeuk_1.json --kp <front .npz> --video <front .mp4> --out results/taegeuk_1
 ```
@@ -111,7 +146,11 @@ Google Colab: [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Fo
 - [x] WT accuracy rule sheet, keypoints for Taegeuk 1-8, stance and direction checks (Nov 2026)
 - [x] Form files for Taegeuk 1-8 (drafts, checked against reference video), leave-one-form-out calibration (Nov 2026)
 - [ ] Own recordings with deliberate, logged mistakes, judged blind by a certified instructor
-- [ ] Check form files against the Kukkiwon Textbook; World Championships footage
+- [x] Judge-agreement baseline from the 2026 USATKD Nationals scoring databases; WT scoring guidelines in the stance config (Dec 2026)
+- [x] Koryo and Keumgang form files, crane stance, single-camera mat calibration, side-by-side athlete selection (Dec 2026)
+- [x] Worlds pipeline: per-judge scores located on the broadcast result graphic; features and learned layer (Dec 2026)
+- [ ] Score World Championships clips (Koryo, Keumgang, Taegeuk 4-8) and compare with their judging panels
+- [ ] Check form files against the Kukkiwon Textbook and video (chest direction in Keumgang's riding stances)
 - [ ] Hand techniques, kick height, balance, kihap (audio) (Feb 2027)
 - [ ] Compare with official judging panels: judge-vs-judge and judge-vs-model agreement (Apr 2027)
 
@@ -119,19 +158,20 @@ Google Colab: [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Fo
 
 - WT publishes no stance lengths or angle tolerances. The ranges in [`config/stances.yaml`](config/stances.yaml) are provisional, and every deduction cites the threshold it used.
 - A reference performance scoring about 4.0 shows few false alarms, not that real mistakes are caught. That needs judged recordings (roadmap).
-- Floor positions need two synchronized cameras. With one camera, stances seen end-on are flagged as unmeasured rather than passed.
+- Floor positions need two synchronized cameras, or one camera with a mat calibration. With one uncalibrated camera, stances seen end-on are flagged as unmeasured and direction is flagged for review, not deducted.
+- The mat-calibration mode is tested on synthetic video so far; real broadcast footage (camera height, motion blur, the other athlete in frame) is the next test.
 - Camera distance matters: on the reference videos the athlete gets so close to the front camera that the feet leave the frame at the far end of the pattern. Those 8 stops are reported as not scored; another 12 of 155 stops were too brief to find (some under 0.15 s).
-- Form files for Taegeuk 3-8 are drafts written from published move lists and checked against one reference performance each, not yet against the Kukkiwon Textbook.
+- Form files for Taegeuk 3-8 are drafts written from published move lists and checked against one reference performance each, not yet against the Kukkiwon Textbook. Koryo and Keumgang are drafts from the Kukkiwon synoptic tables; Keumgang's riding and crane stances don't score direction until the chest direction is confirmed on video.
 - Accuracy is 4 of 10 points. Presentation has no written criteria and is out of scope for rule-based scoring.
 
 ## Repository layout
 
 ```
-poomscore/   extract · score · floor · geometry · segment · deductions · report · calibrate · synth
-config/      wt_accuracy_rules.yaml · stances.yaml · forms/ (Taegeuk 1-8)
-docs/        rule sheet · results on Taegeuk 1-8 · competition footage notes · figures
-notebooks/   Colab runner
-scripts/     competition clip downloader
+poomscore/   extract · score · floor · mat · geometry · segment · deductions · features · model · judges · worlds · validate · report · calibrate · synth
+config/      wt_accuracy_rules.yaml · stances.yaml · forms/ (Taegeuk 1-8, Koryo, Keumgang) · mats/
+docs/        rule sheet · results on Taegeuk 1-8 · Nationals judge agreement · competition footage · figures
+notebooks/   Colab runners (Mendeley reference set, World Championships clips)
+scripts/     competition clips · mat frame grid · Nationals database import
 tests/       synthetic performances with planted errors
 ```
 
@@ -142,7 +182,8 @@ Videos, keypoints and results are not stored in the repository.
 - Advisor: Dr. Selma Yilmaz, TJHSST Computer Systems Research Lab.
 - Reference performances: Zheng (2025), *Taekwondo poomsae video dataset*, Mendeley Data, [doi:10.17632/bjy7vr4xkt.1](https://doi.org/10.17632/bjy7vr4xkt.1).
 - Pose estimation: [RTMPose](https://arxiv.org/abs/2303.07399) via [rtmlib](https://github.com/Tau-J/rtmlib).
-- Rules: World Taekwondo, *Poomsae Competition Rules & Interpretation* (in force Sept 30, 2024).
+- Rules: World Taekwondo, *Poomsae Competition Rules & Interpretation* (in force Sept 30, 2024); WTF *Poomsae Scoring Guidelines for International Referees*; USATKD *Recognized Poomsae Referee Education* (Nov 2026).
+- Judging data: USA Taekwondo events team and Poomsae Referee Chair, 2026 National Championships scoring databases.
 - AI use: much of the code was drafted with Claude (Anthropic). I ran the experiments, checked every result against the video, and decided what to keep; prompts and decisions are logged in my lab journal.
 
 ## Author

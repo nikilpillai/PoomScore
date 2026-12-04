@@ -23,8 +23,8 @@ import yaml
 
 from .score import CFG, load_stances
 
-FEATURES = ('length_fl', 'width_fl', 'knee_deg')
-MIN_HALF_WIDTH = {'length_fl': 0.25, 'width_fl': 0.15, 'knee_deg': 8.0}
+FEATURES = ('length_fl', 'width_fl', 'knee_deg', 'lift_tl')
+MIN_HALF_WIDTH = {'length_fl': 0.25, 'width_fl': 0.15, 'knee_deg': 8.0, 'lift_tl': 0.1}
 MAD_TO_SD = 1.4826
 
 
@@ -36,6 +36,8 @@ def ranges_from(df, base, k=3.0, min_n=6):
         rows = df[df.expected_stance == st]
         new = dict(spec)
         for f in FEATURES:
+            if f not in rows or (f == 'lift_tl') != (spec.get('kind') == 'crane'):
+                continue    # crane height only for the crane stance; older hold tables have no lift_tl column
             vals = rows[f].dropna().values.astype(float)
             if len(vals) >= min_n:
                 med = float(np.median(vals))

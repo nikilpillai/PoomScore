@@ -74,6 +74,36 @@ stances:
     width_fl:  [0.0, 1.0]
     knee_deg:  [95, 165]
 
+  hakdari_seogi:    # crane stance (Keumgang): stand on one bent leg, raised foot's arch against the standing knee.
+    kind: crane     # measured differently (score.py crane_measure): both measures come from vertical image
+    line: none      # positions, which any camera angle shows, so it works on single-camera broadcast video
+    toes: false
+    scored: [lift_tl, knee_deg]
+    lift_tl:  [-0.30, 0.40]  # raised ankle height minus standing-knee height, in torso lengths (+ = above the knee)
+    knee_deg: [120, 170]     # standing leg: WT deducts "supporting leg lacks bending"
+
+# WT Poomsae Scoring Guidelines for International Referees (WTF, reprinted as Appendix VII of the USAT Poomsae
+# Competition Rules 2014, pp. 47-90; pointed to by the USATKD Poomsae Referee Chair, Nov 30 2026). Each stance
+# page gives the definition and drawn "Deduction Factors (-0.1)". Definitions, for checking the ranges above:
+#   moa_seogi     feet together, toes forward, legs straight                     (p. 50)
+#   naranhi       inner edges one foot length apart, toes forward, legs straight (p. 51)
+#   ap_seogi      "3 foot-length from origin", back foot 30 deg, legs straight   (p. 52) -> 2 fl ankle to ankle
+#   juchum_seogi  feet ~2 foot lengths apart, toes forward, knees bent; deduction factors: too far, too short,
+#                 feet turned in or out, bending too low, bending lacking        (p. 53)
+#   ap_gubi       "4-4 1/2 foot-length from origin", back foot 30 deg, feet 1-2 fists apart, 70/30 weight; looking
+#                 down you see only the tip of the front toes; deduction factors: too long, too short, back foot
+#                 lifted / straight / over 30 deg, too narrow (< 1 fist), too wide, leaning forward or back (p. 54)
+#                 "from origin" = back toe to front toe incl. one foot -> about 3-3.5 fl ankle to ankle
+#   dwit_gubi     "3 foot-length from origin", back foot 90 deg (letter L), 30/70 weight; deduction factors: too
+#                 long, too short, back foot over or under 90 deg, front foot not straight, leaning   (p. 55)
+#   oen/oreun     L-shape, feet at 90 deg, one foot length                       (pp. 56-57)
+#   beom_seogi    90% weight back, front heel at the back foot's toe tip, knees bent (p. 58)
+#   kkoa_seogi    shin of back leg against calf of front leg, feet one fist apart (pp. 59-60)
+#   hakdari_seogi supporting foot straight forward, standing knee bent, raised arch at the side of the standing
+#                 knee, raised foot facing forward; deduction factors: supporting foot turned out or in, lifted foot
+#                 below the knee, supporting leg lacks bending                    (p. 61)
+# USATKD Referee Education (Nov 14 2026, slide 42): "In stances, the knee is bent to just cover the tip of the toes."
+
 # How far outside the range counts as "wrong stance type" (0.3) rather than "inaccurate stance" (0.1):
 # the measurement must also sit closer to another stance's range than to the expected one.
 wrong_type_margin_fl: 0.6
@@ -82,3 +112,5 @@ sources:
   - "WT Poomsae Competition Rules & Interpretation (in force Sept 30, 2024), Art. 16.1.2.2-16.1.2.3"
   - "Kukkiwon Taekwondo Textbook, stance definitions (to confirm numbers)"
   - "nbtkda.com/stances (Ap-gubi ~2.5-3 fl, Juchum ~2.5 fl, Dwit-gubi ~2 fl) - secondary"
+  - "WTF Poomsae Scoring Guidelines for International Referees (USAT Poomsae Competition Rules 2014, App. VII)"
+  - "USATKD Recognized Poomsae Referee Education slides (Nov 14 2026)"

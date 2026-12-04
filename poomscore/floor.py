@@ -142,14 +142,32 @@ def toe_vector(front, side, cal, frames):
 
 
 def measure(front, side, cal, hold, expected=None, line='along'):
-    """Stance on the floor for one hold.
+    """Stance on the floor for one hold, from a synchronized front + side camera pair."""
+    c = hold.core()
+    feet = floor_feet(front, side, cal, c)
+    d = feet['l'] - feet['r']
+    if not np.all(np.isfinite(d)):
+        return None
+    # the camera that sees the body in profile shows the knees: side camera when facing N/S, front when E/W
+    if expected is not None and line != 'none':
+        fe = G.vec(expected['facing'])
+    else:
+        fe = np.array([1.0, 0.0]) if abs(d[0]) >= abs(d[1]) else np.array([0.0, 1.0])
+    if expected is not None and line == 'none':
+        fe = G.vec(expected['facing'])
+    knee_view = side if abs(fe[1]) > abs(fe[0]) else front
+    toe_vec, n_toes = toe_vector(front, side, cal, c)
+    return measure_from_feet(feet, toe_vec, n_toes, knee_min(knee_view, c), knee_view.name, expected, line,
+                             cams='front+side')
+
+
+def measure_from_feet(feet, toe_vec, n_toes, knee_deg, knee_cam, expected=None, line='along', cams=''):
+    """Stance measures from floor foot positions (foot lengths), shared by the two-camera and mat modes.
 
     The expected direction decides which axis is 'length'. Without one (first pass, before alignment),
     or for a stance with no move line (Naranhi, Moa, cross stance), the longer axis of the stance is used.
     line='across' (Juchum-seogi): the feet should lie across the facing direction.
     """
-    c = hold.core()
-    feet = floor_feet(front, side, cal, c)
     d = feet['l'] - feet['r']       # right foot -> left foot
     if not np.all(np.isfinite(d)):
         return None
@@ -164,18 +182,12 @@ def measure(front, side, cal, hold, expected=None, line='along'):
     ref = perp if line == 'across' and not axis_mode else f
     axis_err = G.angle_between(axis, ref)
     axis_err = min(axis_err, 180 - axis_err)    # angle between LINES, 0-90
-    # the camera that sees the body in profile shows the knees: side camera when facing N/S, front when E/W
-    knee_view = side if abs(f[1]) > abs(f[0]) else front
-    if axis_mode and expected is not None:
-        fe = G.vec(expected['facing'])
-        knee_view = side if abs(fe[1]) > abs(fe[0]) else front
     lead_ok = None
     if expected is not None and expected.get('lead') in ('L', 'R') and line == 'along':
         ahead = float(d @ G.vec(expected['facing']))    # > 0: left foot is ahead
         lead_ok = (ahead > 0) == (expected['lead'] == 'L')
     # Toes point the way the athlete faces. Feet alone can't tell "left foot in front, facing E" from
     # "right foot in front, facing W"; the toes can.
-    toe_vec, n_toes = toe_vector(front, side, cal, c)
     # facing estimate = the stance line, pointed the way the expected lead foot says
     sign = 1.0 if (expected is None or expected.get('lead') != 'R') else -1.0
     fvec = sign * axis
@@ -184,7 +196,7 @@ def measure(front, side, cal, hold, expected=None, line='along'):
         if np.all(np.isfinite(toe_vec)) and float(fvec @ toe_vec) < 0:
             fvec = -fvec
     return {'f': fvec, 'facing': G.nearest_compass(fvec), 'length_fl': length, 'width_fl': width,
-            'knee_deg': knee_min(knee_view, c), 'axis_err_deg': axis_err, 'lead_ok': lead_ok,
+            'knee_deg': knee_deg, 'axis_err_deg': axis_err, 'lead_ok': lead_ok,
             'toe_vec': toe_vec, 'n_toes': n_toes, 'axis_mode': axis_mode,
-            'feet': feet, 'cameras': {'length_fl': 'front+side', 'width_fl': 'front+side',
-                                      'knee_deg': knee_view.name}, 'view_disagree_deg': 0.0}
+            'feet': feet, 'cameras': {'length_fl': cams, 'width_fl': cams, 'knee_deg': knee_cam},
+            'view_disagree_deg': 0.0}
