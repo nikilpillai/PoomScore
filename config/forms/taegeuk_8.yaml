@@ -20,16 +20,16 @@ holds:
   - {hold: 3,  moves: [3],  stance: ap_gubi,   lead: L, facing: N, technique: "dubal dangseong ap chagi, jump + momtong an makki + dubeon jireugi (kihap)", kick: R, jump: true, floor: [0, 1.5]}
   - {hold: 4,  moves: [4],  stance: ap_gubi,   lead: R, facing: N, technique: "momtong bandae jireugi", floor: [0, 2]}
   - {hold: 5,  moves: [5],  stance: ap_gubi,   lead: R, facing: W, technique: "oesanteul makki (270 deg turn)", floor: [1, 2]}
-  - {hold: 6,  moves: [6],  stance: ap_gubi,   lead: L, facing: E, technique: "dangkyeo teok jireugi (slow, pivot)", slow_s: 5, floor: [1.5, 2]}
+  - {hold: 6,  moves: [6],  stance: ap_gubi,   lead: L, facing: E, technique: "dangkyeo teok jireugi (slow, pivot)", slow_s: 8, floor: [1.5, 2]}
   - {hold: 7,  moves: [7],  stance: ap_gubi,   lead: L, facing: E, technique: "ap kkoa seogi step + oesanteul makki", floor: [-1, 2]}
-  - {hold: 8,  moves: [8],  stance: ap_gubi,   lead: R, facing: W, technique: "dangkyeo teok jireugi (slow, pivot)", slow_s: 5, floor: [-1.5, 2]}
+  - {hold: 8,  moves: [8],  stance: ap_gubi,   lead: R, facing: W, technique: "dangkyeo teok jireugi (slow, pivot)", slow_s: 8, floor: [-1.5, 2]}
   - {hold: 9,  moves: [9],  stance: dwit_gubi, lead: L, facing: N, technique: "sonnal momtong makki", floor: [0.35, 1.7]}
   - {hold: 10, moves: [10], stance: ap_gubi,   lead: L, facing: N, technique: "momtong baro jireugi", floor: [0.35, 1.9]}
   - {hold: 11, moves: [11], stance: beom_seogi, lead: R, facing: N, technique: "ap chagi, foot set back + batangson momtong makki", kick: R, floor: [0.35, 1.4]}
   - {hold: 12, moves: [12], stance: beom_seogi, lead: L, facing: W, technique: "sonnal momtong makki", floor: [-1, 1]}
   - {hold: 13, moves: [13], stance: ap_gubi,   lead: L, facing: W, technique: "ap chagi + momtong baro jireugi", kick: L, floor: [-2, 1]}
   - {hold: 14, moves: [14], stance: beom_seogi, lead: L, facing: W, technique: "batangson momtong makki", floor: [-1.5, 1]}
-  - {hold: 15, moves: [15], stance: beom_seogi, lead: R, facing: E, technique: "sonnal momtong makki (270 deg turn)", floor: [1, 1]}
+  - {hold: 15, moves: [15], stance: beom_seogi, lead: R, facing: E, technique: "sonnal momtong makki (180 deg clockwise turn)", floor: [1, 1]}
   - {hold: 16, moves: [16], stance: ap_gubi,   lead: R, facing: E, technique: "ap chagi + momtong baro jireugi", kick: R, floor: [2, 1]}
   - {hold: 17, moves: [17], stance: beom_seogi, lead: R, facing: E, technique: "batangson momtong makki", floor: [1.5, 1]}
   - {hold: 18, moves: [18], stance: dwit_gubi, lead: R, facing: S, technique: "kodureo arae makki", floor: [0.35, 0.6]}

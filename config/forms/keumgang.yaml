@@ -9,7 +9,8 @@
 # Timed movements:
 #   - Keumgang makki in crane stance (8, 15, 18, 25): 8 s in the USATKD Nov 2026 slides (window 4-9 s).
 #     The USATKD slide numbers them 8, 16, 18, 25; this file follows the Kukkiwon table (8, 15, 18, 25).
-#     nbtkda.com lists a June 2024 change of Keumgang makki to 5 s. The two sources disagree: ask the referee chair.
+#     nbtkda.com (Taekwondo Compendium) also lists Keumgang makki as 8 s; its June 2024 change summary moves Jitae,
+#     not Keumgang, from 8 to 5 s (checked Dec 4 2026).
 #   - Arae hechyeo makki in parallel stance (13, 23): 5 s. The USATKD slide numbers them 12, 23.
 #   - 12 and 22 (anpalmok momtong hechyeo makki in riding stance) are slow in the Kukkiwon table (~5 s).
 #   slow_s only relaxes the "stop over 3 s" check (T03), so a generous value can't create a deduction.

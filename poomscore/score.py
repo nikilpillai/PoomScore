@@ -581,8 +581,10 @@ def score(views, form, rules=None, stances=None, video_name='', mat=None, self_r
                          f'moves {row["moves"]}: {exp["slow_s"]}-second movement took {h.duration:.1f}s '
                          f'(T01 -0.1 if confirmed; 4-9 s expected)')
         # --- stop >= 3 s (T03) ---
-        # slow movements (Taegeuk 6-8) hold the stance for ~5 s on purpose: only time past that counts
-        allowed = STOP_S + float(exp.get('slow_s', 0))
+        # slow movements hold the stance on purpose, and USATKD 2026 permits 4-9 s for both 5- and 8-second
+        # movements (outside that only Presentation drops): only time past the window counts toward T03
+        slow = float(exp.get('slow_s', 0))
+        allowed = STOP_S + (max(slow, SLOW_WINDOW_S[1]) if slow else 0)
         if not is_ready and h.duration >= allowed:
             log.add('T03', exp, h.t_start, h.t_end, h.start, {'stop_s': round(h.duration, 2)},
                     {'max_s': allowed}, 'any', 0.9, f'held still {h.duration:.1f}s')
