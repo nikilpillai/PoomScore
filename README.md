@@ -48,6 +48,11 @@ from a front stance, not yet enough to catch a front stance that is slightly sho
 The first version judged direction from the hips, which turn 30-45° during correct blocks, and scored Taegeuk 1
 at 0.7. PoomScore now places both feet on the floor with two cameras and reads direction from the toes.
 
+**Does it catch mistakes? (Demo 2, Dec 2026).** Known mistakes written into the real Mendeley keypoints are
+caught at the right move up to 95% of the time, but the settings that catch the most also deduct about one
+correct stop in three. Learning stance ranges from the other forms halves false alarms on the reference
+performances. Full results, figures and the trade-off: [`docs/demo2_results.md`](docs/demo2_results.md).
+
 **How much judges agree (the yardstick).** USA Taekwondo shared the scoring databases from the 2026 National
 Championships: 3,216 recognized form performances, each scored by 5 judges. One judge's Accuracy is on average
 **0.157** from the other four judges' average (single-judge ICC 0.69; Presentation 0.84). A model that lands
@@ -61,7 +66,7 @@ guidelines. World Championships broadcasts have one camera, so a mat calibration
 now maps heels and toes onto the floor from a single view; on synthetic performances one calibrated camera
 finds the same planted errors as the two-camera setup.
 
-**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction, a too-narrow riding stance and a stop of over 3 seconds at the right movements, doesn't count a deliberate slow movement as a stop, and catches a crane stance held too low or not at all (`tests/`, 40 tests). The real test is next: World Championships clips scored against their own judging panels.
+**Catching mistakes.** On synthetic performances with planted errors, PoomScore finds a short stance, a wrong stance type, two kinds of wrong direction, a too-narrow riding stance and a stop of over 3 seconds at the right movements, doesn't count a deliberate slow movement as a stop, and catches a crane stance held too low or not at all (`tests/`, 41 tests). The real test is next: World Championships clips scored against their own judging panels.
 
 ## How it works
 
@@ -162,7 +167,7 @@ Google Colab: [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Fo
 ## Repository layout
 
 ```
-poomscore/   extract · score · floor · mat · geometry · segment · deductions · features · model · judges · worlds · report · calibrate · synth
+poomscore/   extract · score · floor · mat · geometry · segment · deductions · features · model · judges · worlds · validate · report · calibrate · synth
 config/      wt_accuracy_rules.yaml · stances.yaml · forms/ (Taegeuk 1-8, Koryo, Keumgang) · mats/
 docs/        rule sheet · results on Taegeuk 1-8 · Nationals judge agreement · competition footage · figures
 notebooks/   Colab runners (Mendeley reference set, World Championships clips)

@@ -166,6 +166,106 @@ def overlay_video(kp_npz, result, out_path, video=None, banner_s=1.5, scale=0.5)
     return out_path
 
 
+def _draw_skeleton(frame, kp_t, color, ox=0, oy=0, sc=1.0, thick=3):
+    import cv2
+    for a, b in EDGES:
+        pa, pb = kp_t[J[a]], kp_t[J[b]]
+        if np.all(np.isfinite(pa[:2])) and np.all(np.isfinite(pb[:2])) and pa[2] >= 0.3 and pb[2] >= 0.3:
+            cv2.line(frame, (int(ox + pa[0] * sc), int(oy + pa[1] * sc)), (int(ox + pb[0] * sc), int(oy + pb[1] * sc)),
+                     color, thick, cv2.LINE_AA)
+
+
+def demo_video(front_npz, side_npz, result, out_path, front_video=None, side_video=None, title='',
+               banner_s=2.0, width=1600):
+    """Demo 2 video: front and side camera side by side (real video if given, else the skeleton on a plain
+    background), a header with the clock and the running Accuracy, a banner for each deduction while it is
+    happening (move, rule, points, what was measured), and a timeline of every deduction along the bottom."""
+    import cv2
+    F, S_ = np.load(front_npz), np.load(side_npz) if side_npz else None
+    kps = [F['common']] + ([S_['common']] if S_ is not None else [])
+    sizes = [(int(F['width']), int(F['height']))] + ([(int(S_['width']), int(S_['height']))] if S_ is not None else [])
+    fps = float(F['fps'])
+    caps = [cv2.VideoCapture(v) if v else None for v in [front_video, side_video][:len(kps)]]
+    n = min(len(k) for k in kps)
+    pw = width // len(kps)
+    ph = int(pw * sizes[0][1] / sizes[0][0])
+    head, foot = 86, 150
+    H = head + ph + foot
+    tmp = out_path + '.tmp.mp4'
+    wr = cv2.VideoWriter(tmp, cv2.VideoWriter_fourcc(*'mp4v'), fps, (width, H))
+    events = sorted(result['deductions'], key=lambda x: x['t_start'])
+    flags = result.get('flags', [])
+    dur = n / fps
+    ink, muted, minor, major = (20, 20, 20), (150, 150, 150), (90, 131, 236), (59, 59, 208)
+    # without video: fit each camera's skeleton to its panel (whole performance, with margin) so the feet show
+    fit = []
+    for kp in kps:
+        pts = kp[:n][..., :2][kp[:n][..., 2] >= 0.3]
+        lo, hi = np.percentile(pts, 1, 0), np.percentile(pts, 99, 0)
+        sc = 0.86 * min(pw / max(hi[0] - lo[0], 1), (ph - 60) / max(hi[1] - lo[1], 1))
+        fit.append((sc, (pw - sc * (hi[0] + lo[0])) / 2, 40 + (ph - 40 - sc * (hi[1] + lo[1])) / 2))
+    for t in range(n):
+        now = t / fps
+        canvas = np.full((H, width, 3), 250, np.uint8)
+        hit = [e for e in events if e['t_start'] <= now < e['t_start'] + banner_s]
+        col = major if any(e['points'] >= 0.3 for e in hit) else minor if hit else (70, 70, 70)
+        for i, (kp, (W0, H0)) in enumerate(zip(kps, sizes)):
+            sc = pw / W0
+            if caps[i] is not None:
+                ok, fr = caps[i].read()
+                panel = cv2.resize(fr, (pw, int(H0 * sc))) if ok else np.full((int(H0 * sc), pw, 3), 235, np.uint8)
+                _draw_skeleton(panel, kp[t], col, sc=sc, thick=3)
+            else:
+                panel = np.full((ph, pw, 3), 238, np.uint8)
+                fs, fx, fy = fit[i]
+                cv2.line(panel, (0, int(fy + fs * np.percentile(kp[:n, J['l_ankle'], 1], 99))),
+                         (pw, int(fy + fs * np.percentile(kp[:n, J['l_ankle'], 1], 99))), (215, 215, 215), 2)
+                _draw_skeleton(panel, kp[t], col, ox=fx, oy=fy, sc=fs, thick=4)
+            panel = panel[:ph] if panel.shape[0] >= ph else np.vstack([panel, np.full((ph - panel.shape[0], pw, 3), 238, np.uint8)])
+            canvas[head:head + ph, i * pw:(i + 1) * pw] = panel
+            cv2.putText(canvas, ['front camera', 'side camera'][i], (i * pw + 14, head + 30),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, muted, 2, cv2.LINE_AA)
+        running = 4.0 - sum(e['points'] for e in events if e['t_start'] <= now)
+        cv2.putText(canvas, f'{int(now // 60)}:{now % 60:05.2f}', (20, 56), cv2.FONT_HERSHEY_SIMPLEX, 1.3, ink, 3, cv2.LINE_AA)
+        cv2.putText(canvas, f'Accuracy {max(running, 0):.1f} / 4.0', (230, 56), cv2.FONT_HERSHEY_SIMPLEX, 1.3, ink, 3, cv2.LINE_AA)
+        if title:
+            cv2.putText(canvas, title[:70], (720, 52), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (70, 70, 70), 2, cv2.LINE_AA)
+        for k, e in enumerate(hit[:3]):
+            y = head + 70 + 52 * k
+            txt = f"{e['timestamp']}  move {'/'.join(map(str, e['moves']))}  {e['rule_id']} -{e['points']:.1f}  {e['note']}"
+            cv2.rectangle(canvas, (12, y - 36), (width - 12, y + 12), (255, 255, 255), -1)
+            cv2.rectangle(canvas, (12, y - 36), (width - 12, y + 12), e['points'] >= 0.3 and major or minor, 3)
+            cv2.putText(canvas, txt[:118], (24, y), cv2.FONT_HERSHEY_SIMPLEX, 0.72, ink, 2, cv2.LINE_AA)
+        # timeline
+        y0, x0, x1 = head + ph + 40, 30, width - 30
+        cv2.line(canvas, (x0, y0), (x1, y0), muted, 4)
+        for fl in flags:
+            tx = x0 + (x1 - x0) * fl.get('t_start', fl.get('time_s', 0)) / dur if isinstance(fl, dict) else None
+            if tx is not None:
+                cv2.line(canvas, (int(tx), y0 - 6), (int(tx), y0 + 6), muted, 2)
+        for e in events:
+            tx = int(x0 + (x1 - x0) * e['t_start'] / dur)
+            c = major if e['points'] >= 0.3 else minor
+            cv2.circle(canvas, (tx, y0), 9 if e['points'] >= 0.3 else 7, c, -1)
+            if e['t_start'] <= now:
+                cv2.putText(canvas, e['rule_id'], (tx - 18, y0 + 34), cv2.FONT_HERSHEY_SIMPLEX, 0.55, c, 2, cv2.LINE_AA)
+        px = int(x0 + (x1 - x0) * now / dur)
+        cv2.line(canvas, (px, y0 - 22), (px, y0 + 22), ink, 3)
+        cv2.putText(canvas, 'deductions: orange -0.1, red -0.3; grey ticks = review flags', (x0, y0 + 80),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.65, muted, 2, cv2.LINE_AA)
+        wr.write(canvas)
+    wr.release()
+    for c in caps:
+        if c is not None:
+            c.release()
+    os.system(f'ffmpeg -loglevel error -y -i "{tmp}" -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p "{out_path}"')
+    if os.path.exists(out_path):
+        os.remove(tmp)
+    else:
+        os.replace(tmp, out_path)
+    return out_path
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--result', required=True, help='JSON from poomscore.score')

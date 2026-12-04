@@ -48,6 +48,21 @@ CRANE_ABSENT_TL = 0.15  # crane expected but the ankles within this (~8 cm) of e
 # (that is what scored the Mendeley demonstrators 0.7-1.3 in the first version). So by default a single
 # uncalibrated camera reports direction problems for review instead of deducting them.
 SINGLE_VIEW_DIRECTION = 'flag'   # or 'score'
+# Stance checks on real video (validated by error injection on the Mendeley set, poomscore/validate.py):
+# - optional reliability gate: a stance is scored only if the measured stance line agrees with the move's
+#   direction (most false alarms on the reference performances were stops measured 40+ deg off their line).
+# - 'self' mode also compares each stance with the athlete's OWN typical stance of that type in the same
+#   performance (median of their reliable stops): judges see a stance as short for that body, and it cancels
+#   camera-calibration and body-size error that a fixed range in foot lengths can't.
+# Tested and OFF by default (Dec 2026, poomscore/validate.py): gating on the stance-line angle (35 deg) or the
+# sideways gap (1.6-1.8 fl) removed as many correctly caught short stances as false alarms, because a shorter
+# stance with a normal sideways gap also has a steeper line between the feet. Kept as options.
+RELIABLE_AXIS_DEG = 180.0
+RELIABLE_MAX_WIDTH_FL = 99.0
+RELIABLE_MIN_S = 0.0      # stops in fast forms last 0.13-0.5 s: duration does not separate the bad measurements
+STANCE_MODE = 'range'     # 'range': stances.yaml ranges only | 'self': ranges AND +/- SELF_TOL of own median
+SELF_TOL = 0.2
+SELF_MIN_N = 3
 
 
 # ---------------- views ----------------
@@ -317,7 +332,19 @@ def crane_measure(views, h):
     return out
 
 
-def score(views, form, rules=None, stances=None, video_name='', mat=None):
+def self_reference(rows, min_n=SELF_MIN_N):
+    """Athlete's own median stance length per stance type, from reliably measured stops."""
+    out = {}
+    df = [r for r in rows if r['moves'] not in ('junbi', 'baro') and r.get('length_fl') is not None
+          and r.get('duration_s', 0) >= RELIABLE_MIN_S and (r.get('facing_err_deg') or 0) <= RELIABLE_AXIS_DEG]
+    for st in {r['expected_stance'] for r in df}:
+        v = [r['length_fl'] for r in df if r['expected_stance'] == st]
+        if len(v) >= min_n:
+            out[st] = float(np.median(v))
+    return out
+
+
+def score(views, form, rules=None, stances=None, video_name='', mat=None, self_ref=None):
     rules = rules or load_rules(os.path.join(CFG, 'wt_accuracy_rules.yaml'))
     stances = stances or load_stances()
     form = load_form(form) if isinstance(form, str) else form
@@ -500,7 +527,19 @@ def score(views, form, rules=None, stances=None, video_name='', mat=None):
                 log.flag('crane_side', h.t_start, h.start,
                          f'moves {row["moves"]}: standing on the {"left" if sup == "r" else "right"} leg, '
                          f'form says {exp["lead"]} (wrong leg, or the pose model swapped left/right)')
-        if spec and not is_ready and not wrong_dir:
+        unreliable = (geo_mode and spec and spec_line(spec) == 'along' and not is_ready and not is_crane
+                      and (h.duration < RELIABLE_MIN_S or row['facing_err_deg'] > RELIABLE_AXIS_DEG
+                           or (mv.get('width_fl') or 0) > RELIABLE_MAX_WIDTH_FL))
+        if unreliable and not wrong_dir:
+            log.flag('stance_unreliable', h.t_start, h.start,
+                     f'moves {row["moves"]}: stance not scored (stop {h.duration:.2f}s, stance line '
+                     f'{row["facing_err_deg"]:.0f} deg off the move direction); check by eye')
+        if spec and self_ref and exp['stance'] in self_ref and 'length_fl' in spec:
+            med = self_ref[exp['stance']]
+            lo, hi = max(spec['length_fl'][0], med * (1 - SELF_TOL)), min(spec['length_fl'][1], med * (1 + SELF_TOL))
+            if lo < hi:     # the athlete's own typical stance is itself inside the allowed range
+                spec = dict(spec, length_fl=[round(lo, 2), round(hi, 2)])
+        if spec and not is_ready and not wrong_dir and not unreliable:
             feats = scored_features(spec)
             d_exp, n_feat = out_of_range(mv, spec)
             missing = [k for k in feats if k in spec and mv[k] is None]
@@ -602,7 +641,14 @@ def run(frontal, lateral, form, out_stem, frontal_look=None, lateral_look=None, 
         mat = MAT.load(mat)
     if mat is not None and mat.look and views[0].look is None:
         views[0].look = mat.look
-    log, rows = score(views, form, stances=st, video_name=os.path.basename(frontal).split('__rtmpose')[0], mat=mat)
+    vname = os.path.basename(frontal).split('__rtmpose')[0]
+    ref = None
+    if STANCE_MODE == 'self':
+        _, rows0 = score(views, form, stances=st, video_name=vname, mat=mat)
+        ref = self_reference(rows0)
+    log, rows = score(views, form, stances=st, video_name=vname, mat=mat, self_ref=ref)
+    if ref:
+        log.meta['self_reference_length_fl'] = {k: round(v, 2) for k, v in ref.items()}
     os.makedirs(os.path.dirname(out_stem) or '.', exist_ok=True)
     log.save(out_stem)
     save_rows(rows, out_stem + '_holds.csv')

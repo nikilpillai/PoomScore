@@ -117,3 +117,24 @@ def test_slow_movement_done_fast_is_flagged(tmp_path):
     log, rows = run({10: 5.5})
     assert not any(fl.kind == 'slow_too_fast' for fl in log.flags), log.table()
     assert [r['slow_s'] for r in rows if 'slow_s' in r][0] == pytest.approx(5.5, abs=0.3)
+
+
+def test_injected_short_stance_is_caught_and_video_renders(tmp_path):
+    """validate.inject on a two-camera synthetic performance: a 50% shorter stance is deducted at that move,
+    and the Demo 2 video renders."""
+    from poomscore import report as RP, validate as VA
+    form = score.load_form('taegeuk_1')
+    world, *_ = synth.make_performance(form)
+    f = synth.write_npz(world, 'S', str(tmp_path / 'F__rtmpose_halpe26.npz'))
+    l = synth.write_npz(world, 'W', str(tmp_path / 'L__rtmpose_halpe26.npz'), seed=1)
+    log0, rows = score.run(f, l, 'taegeuk_1', str(tmp_path / 'clean'))
+    assert log0.accuracy == 4.0
+    h = [r for r in rows if r['expected_stance'] == 'ap_gubi'][1]
+    lead = {x['hold']: x.get('lead') for x in form['holds']}[h['hold']]
+    F, L = np.load(f)['common'].astype(float), np.load(l)['common'].astype(float)
+    ed = VA.inject(F, L, dict(h, expected_lead=lead), 'very_short')
+    VA._save(f, ed[0], str(tmp_path / 'F2.npz')); VA._save(l, ed[1], str(tmp_path / 'L2.npz'))
+    log, _ = score.run(str(tmp_path / 'F2.npz'), str(tmp_path / 'L2.npz'), 'taegeuk_1', str(tmp_path / 'inj'))
+    assert any(d.hold == h['hold'] and d.rule_id in ('S01', 'S02') for d in log.deductions), log.table()
+    out = RP.demo_video(str(tmp_path / 'F2.npz'), str(tmp_path / 'L2.npz'), log.to_dict(), str(tmp_path / 'demo.mp4'))
+    assert os.path.getsize(out) > 10_000
