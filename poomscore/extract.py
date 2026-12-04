@@ -140,9 +140,66 @@ def pick_index(cps, prev_center, athlete='largest'):
 
 # ---------- extraction ----------
 def extract(runner, path, out_path, max_frames=None, progress=True, athlete='largest'):
+    return extract_multi(runner, path, {athlete: out_path}, max_frames, progress)[athlete]
+
+
+def extract_multi(runner, path, outs, max_frames=None, progress=True):
+    """One pass over the video for several athletes: outs = {'left': path, 'right': path} (or {'largest': path}).
+    Two athletes perform side by side in elimination rounds; the pose model already runs on every person in the
+    frame, so tracking both costs the same as tracking one. A person picked for one athlete is not offered to
+    the other in the same frame."""
     import cv2
-    if os.path.exists(out_path):
-        return out_path
+    todo = {a: o for a, o in outs.items() if not os.path.exists(o)}
+    if not todo:
+        return outs
+    cap = cv2.VideoCapture(path)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    if max_frames:
+        total = min(total, max_frames)
+    runner.start_video()
+    tr = {a: {'common': [], 'native': [], 'found': [], 'prev': None} for a in todo}
+    i, t0 = 0, time.time()
+    it = range(total)
+    if progress:
+        try:
+            from tqdm.auto import tqdm
+            it = tqdm(it, desc=os.path.basename(next(iter(todo.values()))), leave=False)
+        except ImportError:
+            pass
+    for _ in it:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        people = runner(frame, int(round(i * 1000.0 / fps)))
+        cps = [to_common(p, runner.name) for p in people]
+        taken = set()
+        for a, d in tr.items():
+            avail = [j for j in range(len(cps)) if j not in taken]
+            k = pick_index([cps[j] for j in avail], d['prev'], a)
+            k = None if k is None else avail[k]
+            if k is None:
+                d['common'].append(np.full((len(COMMON), 3), np.nan, np.float32)); d['native'].append(None)
+                d['found'].append(False)
+            else:
+                taken.add(k)
+                d['common'].append(cps[k]); d['native'].append(people[k]); d['found'].append(True)
+                hc = hip_center(cps[k])
+                if np.all(np.isfinite(hc)):
+                    d['prev'] = hc
+        i += 1
+    cap.release()
+    elapsed = time.time() - t0
+    for a, d in tr.items():
+        out_path = todo[a]
+        shape = next((n.shape for n in d['native'] if n is not None), (1, 3))
+        native = np.stack([n if n is not None else np.full(shape, np.nan, np.float32) for n in d['native']])
+        tmp = out_path + '.tmp.npz'   # write then rename, so a disconnect never leaves a half file "cached"
+        np.savez_compressed(tmp, common=np.stack(d['common']), native=native, found=np.array(d['found']),
+                            fps=fps, width=W, height=H, runtime_fps=i / max(elapsed, 1e-6))
+        os.replace(tmp, out_path)
+    return outs
     cap = cv2.VideoCapture(path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))

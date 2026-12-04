@@ -59,7 +59,15 @@ def run(clips_csv, videos, kp_dir, out, overlay=False, skip_extract=False):
             from . import extract as EX
             runner = runner or EX.RUNNERS[MODEL]()
             os.makedirs(kp_dir, exist_ok=True)
-            EX.extract(runner, vid, kp, athlete=_s(c.get('athlete_side')) or 'largest')
+            side = _s(c.get('athlete_side')) or 'largest'
+            outs = {side: kp}
+            if side in ('left', 'right'):   # the other athlete of the same match: same footage, one pass
+                other = 'right' if side == 'left' else 'left'
+                mate = clips[(clips['url'] == c['url']) & (clips['start'] == c['start']) & (clips['end'] == c['end'])
+                             & (clips['athlete_side'] == other)]
+                if len(mate):
+                    outs[other] = os.path.join(kp_dir, f"{_s(mate.iloc[0]['short_name'])}__{MODEL}.npz")
+            EX.extract_multi(runner, vid, outs)
         mat = _s(c.get('mat'))
         if mat and not os.path.exists(mat):
             print(f'{name}: mat calibration {mat} not found, scoring without it'); mat = ''
