@@ -73,10 +73,15 @@ def onnx_device():
 
 # ---------- runners ----------
 class RTMPoseRunner:
-    """Top-down YOLOX person detector + RTMPose-x trained on Halpe26 (body + feet)."""
+    """Top-down YOLOX person detector + RTMPose-x trained on Halpe26 (body + feet).
+
+    det_every: run the person detector every N frames and, in between, take each person's box from their pose
+    in the previous frame (expanded 25%). The detector (YOLOX-x) is the heavier model, so on a laptop CPU this
+    roughly doubles the speed. Default: every frame on a GPU, every 5th frame on a CPU; override with
+    POOMSCORE_DET_EVERY or --det-every."""
     name = 'rtmpose_halpe26'
 
-    def __init__(self, mode='performance', device=None):
+    def __init__(self, mode='performance', device=None, det_every=None):
         self.device = device or onnx_device()
         from rtmlib import BodyWithFeet
         if self.device == 'cpu' and sys.platform != 'darwin':
@@ -84,12 +89,25 @@ class RTMPoseRunner:
                   'In Colab: Runtime > Change runtime type > T4 GPU, then '
                   'pip uninstall onnxruntime && pip install onnxruntime-gpu')
         self.model = BodyWithFeet(mode=mode, backend='onnxruntime', device=self.device)
+        env = os.environ.get('POOMSCORE_DET_EVERY')
+        self.det_every = int(det_every or env or (1 if self.device == 'cuda' else 5))
+        self.start_video()
 
     def start_video(self):
-        pass
+        self.frame_i, self.boxes = 0, []
 
     def __call__(self, frame_bgr, t_ms):
-        kps, scores = self.model(frame_bgr)  # (N, 26, 2), (N, 26)
+        if self.det_every <= 1:
+            kps, scores = self.model(frame_bgr)  # (N, 26, 2), (N, 26)
+        else:
+            if self.frame_i % self.det_every == 0 or not self.boxes:
+                self.boxes = list(self.model.det_model(frame_bgr))
+            self.frame_i += 1
+            if not self.boxes:
+                return []
+            kps, scores = self.model.pose_model(frame_bgr, bboxes=self.boxes)
+            from rtmlib.tools.solution.pose_tracker import pose_to_bbox
+            self.boxes = [pose_to_bbox(k[s > 0.3]) for k, s in zip(kps, scores) if (s > 0.3).sum() >= 5]
         if kps is None or len(kps) == 0:
             return []
         return [np.concatenate([kps[i], scores[i][:, None]], axis=1).astype(np.float32)
@@ -273,11 +291,14 @@ def main():
     ap.add_argument('--max-videos', type=int)
     ap.add_argument('--max-frames', type=int, help='e.g. 300 for a quick smoke test')
     ap.add_argument('--device', choices=['cpu', 'cuda', 'mps'], help='default: cuda if available, else cpu')
+    ap.add_argument('--det-every', type=int, help='run the person detector every N frames (default 1 on GPU, 5 on CPU)')
     ap.add_argument('--athlete', default='largest', choices=['largest', 'left', 'right'],
                     help='which person to track when two athletes perform side by side (as seen on screen)')
     a = ap.parse_args()
     if a.device:
         os.environ['POOMSCORE_DEVICE'] = a.device
+    if a.det_every:
+        os.environ['POOMSCORE_DET_EVERY'] = str(a.det_every)
     run_all(a.video_dir, a.out_dir, a.model, a.filter, a.max_videos, a.max_frames, athlete=a.athlete)
 
 
