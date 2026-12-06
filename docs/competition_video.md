@@ -72,3 +72,27 @@ Competition video has one camera. Three modes, in order of preference:
 Analysis only; clips are not redistributed (proposal Section 9). The Nationals databases stay out of git
 (`.gitignore`: `data/`, `*.accdb`); `scripts/nationals_import.py` reads only the score tables, never the
 competitor table with names.
+
+## Adding one more Worlds match (step by step, Dec 2026)
+
+1. **Find a match** in a court stream (World Taekwondo YouTube, "Day N Court M | Chuncheon 2026"). The form is shown
+   on the broadcast overlay (top left, e.g. "Taegeuk-8Jang") and on the arena scoreboard ("2 - KORYO"). Use only
+   forms with a file in `config/forms/` (Taegeuk 1-8, Koryo, Keumgang). Check every match: forms change.
+2. **Note the times** (hh:mm:ss in the stream): `start` a few seconds before the clock shows 1:30, `end` a few seconds
+   after both athletes return to junbi. Then `perf_start` / `perf_end` = seconds into that clip when the clock starts
+   and when they finish.
+3. **Read the judges:** the result screen after the form shows, per athlete, 7 Accuracy scores (first row) and 7
+   Presentation scores (second row) and the two official averages. Check: dropping the high and low judge and
+   averaging the rest gives the official number.
+4. **Add two rows** to `scripts/clips.csv` (one per athlete, same url/start/end; `athlete_side` left or right as seen on
+   screen, from the country code on the back; `camera_look` N when the judges' table is behind the athletes).
+5. **Run:**
+   ```bash
+   cd ~/poomscore && source .venv/bin/activate && git pull
+   python3 scripts/get_clips.py scripts/clips.csv videos/competition
+   python -m poomscore.worlds --clips scripts/clips.csv --videos videos/competition --keypoints keypoints/competition --out results/worlds
+   python scripts/worlds_demo_video.py <short_name>      # optional demo video, one per athlete
+   ```
+   Extraction takes ~35 min per match on a Mac (both athletes in one pass); clips already done are skipped.
+   Outputs per athlete in `results/worlds/`: `<short_name>.txt` (deductions), `_stances.png` (stance cards),
+   and `vs_judges.csv` / `summary.json` for all clips.
