@@ -40,6 +40,26 @@ def _s(v):
     return '' if v is None or (isinstance(v, float) and np.isnan(v)) else str(v).strip()
 
 
+def _trim(kp, start, end, out_dir):
+    """Keep only the performance: from the start command (start, seconds into the clip) to the return to junbi
+    (end). The clips include the athletes standing before and after; matching the form's moves to stops there
+    shifts every move. Times in the log are then from the start of the performance. No start/end: unchanged."""
+    s, e = (float(x) if pd.notna(x) and str(x).strip() != '' else None for x in (start, end))
+    if s is None and e is None:
+        return kp
+    z = dict(np.load(kp, allow_pickle=True))
+    fps = float(z['fps'])
+    n = len(z['found'])
+    a, b = int(round((s or 0) * fps)), min(n, int(round(e * fps)) if e else n)
+    for k in ('common', 'native', 'found'):
+        z[k] = z[k][a:b]
+    z['trim_start_s'] = s or 0.0
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, os.path.basename(kp))
+    np.savez_compressed(path, **z)
+    return path
+
+
 def run(clips_csv, videos, kp_dir, out, overlay=False, skip_extract=False):
     clips = pd.read_csv(clips_csv)
     os.makedirs(out, exist_ok=True)
@@ -59,12 +79,24 @@ def run(clips_csv, videos, kp_dir, out, overlay=False, skip_extract=False):
             from . import extract as EX
             runner = runner or EX.RUNNERS[MODEL]()
             os.makedirs(kp_dir, exist_ok=True)
-            EX.extract(runner, vid, kp, athlete=_s(c.get('athlete_side')) or 'largest')
+            side = _s(c.get('athlete_side')) or 'largest'
+            outs = {side: kp}
+            if side in ('left', 'right'):   # the other athlete of the same match: same footage, one pass
+                other = 'right' if side == 'left' else 'left'
+                mate = clips[(clips['url'] == c['url']) & (clips['start'] == c['start']) & (clips['end'] == c['end'])
+                             & (clips['athlete_side'] == other)]
+                if len(mate):
+                    outs[other] = os.path.join(kp_dir, f"{_s(mate.iloc[0]['short_name'])}__{MODEL}.npz")
+            EX.extract_multi(runner, vid, outs)
         mat = _s(c.get('mat'))
         if mat and not os.path.exists(mat):
             print(f'{name}: mat calibration {mat} not found, scoring without it'); mat = ''
+        kp = _trim(kp, c.get('perf_start'), c.get('perf_end'), os.path.join(kp_dir, 'trimmed'))
         stem = os.path.join(out, name)
-        log, holds = SC.run(kp, None, form, stem, frontal_look=_s(c.get('camera_look')) or None, mat=mat or None)
+        tf = os.path.join(os.path.dirname(form_file(form)), 'timing', f'{form}.csv')
+        timing = pd.read_csv(tf)['frac'].tolist() if os.path.exists(tf) else None
+        log, holds = SC.run(kp, None, form, stem, frontal_look=_s(c.get('camera_look')) or None, mat=mat or None,
+                            timing=timing)
         if overlay:
             from . import report as RP
             res = log.to_dict()

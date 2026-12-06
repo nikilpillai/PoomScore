@@ -42,12 +42,18 @@ HOLD_MEDIAN_S = 0.17    # median filter on each foot-speed track (removes single
 MIN_AXIS_FL = 0.8       # a stance shorter than this has no clear direction
 VISIBLE_MIN = 0.5       # a hold is measured only if all foot points are in view in >= half its frames
 HIDDEN_COST = 0.6       # alignment cost of matching a hold whose feet can't be seen (cheaper than 2 gaps)
+# Stop length is a cue the aligner can trust on any camera: designated slow movements (slow_s) are the longest
+# stops in a form. A long stop matched to a quick move, or a short one to a slow move, costs this much extra.
+SLOW_LONG_S = 3.0       # a stop this long at a quick move is itself a deduction (T03): a slow move is likelier
+SLOW_MISMATCH = 1.0
+TIME_W = 4.0            # with a timing template: cost per unit of form fraction between a stop and its move's usual place
 CRANE_GAP_TL = 0.3      # one ankle this far (torso lengths, ~15 cm) above the other for a whole stop = crane
 CRANE_ABSENT_TL = 0.15  # crane expected but the ankles within this (~8 cm) of each other = both feet down
 # One camera without a mat calibration estimates facing from the hips, which turn 30-45 deg in correct blocks
 # (that is what scored the Mendeley demonstrators 0.7-1.3 in the first version). So by default a single
 # uncalibrated camera reports direction problems for review instead of deducting them.
 SINGLE_VIEW_DIRECTION = 'flag'   # or 'score'
+SINGLE_VIEW_FACING_W = 0.35      # weight of hip-facing in the aligner's cost with one uncalibrated camera
 # Stance checks on real video (validated by error injection on the Mendeley set, poomscore/validate.py):
 # - optional reliability gate: a stance is scored only if the measured stance line agrees with the move's
 #   direction (most false alarms on the reference performances were stops measured 40+ deg off their line).
@@ -243,12 +249,32 @@ FEET_TOGETHER = ('naranhi', 'moa_seogi')                 # no move line: ready s
 SHORT_STANCES = ('beom_seogi', 'oen_seogi', 'kkoa_seogi')  # feet close enough to pass for feet-together
 
 
-def align(measured, expected, stances=None):
-    """Needleman-Wunsch: detected holds vs the form's holds. Returns list of (i or None, j or None)."""
+def align(measured, expected, stances=None, durations=None, times=None, template=None):
+    """Needleman-Wunsch: detected holds vs the form's holds. Returns list of (i or None, j or None).
+    durations (seconds, one per detected hold) let slow movements anchor the match."""
     n, m = len(measured), len(expected)
     specs = (stances or load_stances())['stances']
 
+    def timing(i, j):
+        if durations is None:
+            return 0.0
+        ex, d = expected[j], durations[i]
+        if any(str(x) in ('junbi', 'baro') for x in ex.get('moves', [])):
+            return 0.0
+        if ex.get('slow_s'):
+            return SLOW_MISMATCH / 2 if d < SLOW_FAST_S else 0.0   # half: a slow move done fast still happened
+        return SLOW_MISMATCH if d >= SLOW_LONG_S else 0.0
+
     def cost(i, j):
+        c = base_cost(i, j)
+        if times is not None and template is not None:
+            c += TIME_W * abs(times[i] - template[j])
+        if (durations is not None and expected[j].get('slow_s') and durations[i] >= SLOW_FAST_S
+                and (measured[i] is None or measured[i].get('hidden'))):
+            c = min(c, HIDDEN_COST / 2)   # a long stop we can't measure still marks the slow move
+        return c + timing(i, j)
+
+    def base_cost(i, j):
         mh = measured[i]
         if mh is None:
             return GAP
@@ -271,8 +297,10 @@ def align(measured, expected, stances=None):
             ang = G.angle_between(mh['f'] if line == 'along' else mh['feet']['l'] - mh['feet']['r'], ref)
             c = min(ang, 180 - ang) / 90.0
         else:
+            # one camera, no mat: facing comes from the hips, which turn 30-45 deg in correct blocks and are
+            # off by more when the camera pans (see SINGLE_VIEW_DIRECTION), so it only weakly steers the match
             c = G.angle_between(mh['f'], G.vec(ex['facing']))
-            c = (min(c, 180 - c) if ex.get('facing_check') is False else c) / 90.0
+            c = (min(c, 180 - c) if ex.get('facing_check') is False else c) / 90.0 * SINGLE_VIEW_FACING_W
         if 'feet' in mh and ex.get('lead') in ('L', 'R') and line == 'along':
             # E and W lie on the same line; which foot is in front tells them apart
             ahead = float((mh['feet']['l'] - mh['feet']['r']) @ G.vec(ex['facing']))
@@ -344,7 +372,7 @@ def self_reference(rows, min_n=SELF_MIN_N):
     return out
 
 
-def score(views, form, rules=None, stances=None, video_name='', mat=None, self_ref=None):
+def score(views, form, rules=None, stances=None, video_name='', mat=None, self_ref=None, timing=None):
     rules = rules or load_rules(os.path.join(CFG, 'wt_accuracy_rules.yaml'))
     stances = stances or load_stances()
     form = load_form(form) if isinstance(form, str) else form
@@ -415,7 +443,12 @@ def score(views, form, rules=None, stances=None, video_name='', mat=None, self_r
             if cr['gap_tl'] is not None and cr['gap_tl'] > CRANE_GAP_TL:
                 mv['best'] = 'hakdari_seogi'
         measured.append(mv)
-    pairs = align(measured, form['holds'], stances)
+    times = None
+    if timing is not None and holds:
+        t0, t1 = holds[0].t_start, holds[-1].t_end
+        times = [(h.t_start - t0) / max(t1 - t0, 1e-6) for h in holds]
+    pairs = align(measured, form['holds'], stances, durations=[h.duration for h in holds], times=times,
+                  template=timing)
 
     rows, prev_det = [], None
     for i, j in pairs:
@@ -581,8 +614,10 @@ def score(views, form, rules=None, stances=None, video_name='', mat=None, self_r
                          f'moves {row["moves"]}: {exp["slow_s"]}-second movement took {h.duration:.1f}s '
                          f'(T01 -0.1 if confirmed; 4-9 s expected)')
         # --- stop >= 3 s (T03) ---
-        # slow movements (Taegeuk 6-8) hold the stance for ~5 s on purpose: only time past that counts
-        allowed = STOP_S + float(exp.get('slow_s', 0))
+        # slow movements hold the stance on purpose, and USATKD 2026 permits 4-9 s for both 5- and 8-second
+        # movements (outside that only Presentation drops): only time past the window counts toward T03
+        slow = float(exp.get('slow_s', 0))
+        allowed = STOP_S + (max(slow, SLOW_WINDOW_S[1]) if slow else 0)
         if not is_ready and h.duration >= allowed:
             log.add('T03', exp, h.t_start, h.t_end, h.start, {'stop_s': round(h.duration, 2)},
                     {'max_s': allowed}, 'any', 0.9, f'held still {h.duration:.1f}s')
@@ -628,7 +663,8 @@ def pair_views(kp_dir, model='rtmpose_halpe26'):
     return out
 
 
-def run(frontal, lateral, form, out_stem, frontal_look=None, lateral_look=None, stances=None, mat=None):
+def run(frontal, lateral, form, out_stem, frontal_look=None, lateral_look=None, stances=None, mat=None,
+        timing=None):
     """stances: a dict (as load_stances returns) or a path to a stances yaml; default config/stances.yaml.
     mat: a mat calibration (path to yaml, or mat.MatCal) for single-camera competition video."""
     st = stances if isinstance(stances, dict) else load_stances(stances)
@@ -644,9 +680,9 @@ def run(frontal, lateral, form, out_stem, frontal_look=None, lateral_look=None, 
     vname = os.path.basename(frontal).split('__rtmpose')[0]
     ref = None
     if STANCE_MODE == 'self':
-        _, rows0 = score(views, form, stances=st, video_name=vname, mat=mat)
+        _, rows0 = score(views, form, stances=st, video_name=vname, mat=mat, timing=timing)
         ref = self_reference(rows0)
-    log, rows = score(views, form, stances=st, video_name=vname, mat=mat, self_ref=ref)
+    log, rows = score(views, form, stances=st, video_name=vname, mat=mat, self_ref=ref, timing=timing)
     if ref:
         log.meta['self_reference_length_fl'] = {k: round(v, 2) for k, v in ref.items()}
     os.makedirs(os.path.dirname(out_stem) or '.', exist_ok=True)

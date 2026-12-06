@@ -13,6 +13,7 @@ import argparse
 import glob
 import os
 import re
+import sys
 import time
 
 import numpy as np
@@ -61,32 +62,52 @@ def onnx_device():
         raise RuntimeError('onnxruntime is broken (usually after uninstalling onnxruntime with onnxruntime-gpu '
                            'present). Fix: pip uninstall -y onnxruntime onnxruntime-gpu && '
                            'pip install --force-reinstall --no-deps onnxruntime-gpu') from e
+    if os.environ.get('POOMSCORE_DEVICE'):   # override: cpu, cuda or mps
+        return os.environ['POOMSCORE_DEVICE']
     if 'CUDAExecutionProvider' in prov:
         return 'cuda'
-    if 'CoreMLExecutionProvider' in prov:   # Apple silicon laptop, for the non-Colab build
-        return 'mps'
+    # Apple silicon: CPU, not CoreML. onnxruntime's CoreML provider fails on the YOLOX detector
+    # ("CoreML static output shape ({1,1,1,8400,8400}) and inferred shape ({1,8400}) have different ranks").
     return 'cpu'
 
 
 # ---------- runners ----------
 class RTMPoseRunner:
-    """Top-down YOLOX person detector + RTMPose-x trained on Halpe26 (body + feet)."""
+    """Top-down YOLOX person detector + RTMPose-x trained on Halpe26 (body + feet).
+
+    det_every: run the person detector every N frames and, in between, take each person's box from their pose
+    in the previous frame (expanded 25%). The detector (YOLOX-x) is the heavier model, so on a laptop CPU this
+    roughly doubles the speed. Default: every frame on a GPU, every 5th frame on a CPU; override with
+    POOMSCORE_DET_EVERY or --det-every."""
     name = 'rtmpose_halpe26'
 
-    def __init__(self, mode='performance', device=None):
+    def __init__(self, mode='performance', device=None, det_every=None):
         self.device = device or onnx_device()
         from rtmlib import BodyWithFeet
-        if self.device == 'cpu':
+        if self.device == 'cpu' and sys.platform != 'darwin':
             print('WARNING: RTMPose on CPU runs ~0.3 fps (the 40-minute problem). '
                   'In Colab: Runtime > Change runtime type > T4 GPU, then '
                   'pip uninstall onnxruntime && pip install onnxruntime-gpu')
         self.model = BodyWithFeet(mode=mode, backend='onnxruntime', device=self.device)
+        env = os.environ.get('POOMSCORE_DET_EVERY')
+        self.det_every = int(det_every or env or (1 if self.device == 'cuda' else 5))
+        self.start_video()
 
     def start_video(self):
-        pass
+        self.frame_i, self.boxes = 0, []
 
     def __call__(self, frame_bgr, t_ms):
-        kps, scores = self.model(frame_bgr)  # (N, 26, 2), (N, 26)
+        if self.det_every <= 1:
+            kps, scores = self.model(frame_bgr)  # (N, 26, 2), (N, 26)
+        else:
+            if self.frame_i % self.det_every == 0 or not self.boxes:
+                self.boxes = list(self.model.det_model(frame_bgr))
+            self.frame_i += 1
+            if not self.boxes:
+                return []
+            kps, scores = self.model.pose_model(frame_bgr, bboxes=self.boxes)
+            from rtmlib.tools.solution.pose_tracker import pose_to_bbox
+            self.boxes = [pose_to_bbox(k[s > 0.3]) for k, s in zip(kps, scores) if (s > 0.3).sum() >= 5]
         if kps is None or len(kps) == 0:
             return []
         return [np.concatenate([kps[i], scores[i][:, None]], axis=1).astype(np.float32)
@@ -137,9 +158,66 @@ def pick_index(cps, prev_center, athlete='largest'):
 
 # ---------- extraction ----------
 def extract(runner, path, out_path, max_frames=None, progress=True, athlete='largest'):
+    return extract_multi(runner, path, {athlete: out_path}, max_frames, progress)[athlete]
+
+
+def extract_multi(runner, path, outs, max_frames=None, progress=True):
+    """One pass over the video for several athletes: outs = {'left': path, 'right': path} (or {'largest': path}).
+    Two athletes perform side by side in elimination rounds; the pose model already runs on every person in the
+    frame, so tracking both costs the same as tracking one. A person picked for one athlete is not offered to
+    the other in the same frame."""
     import cv2
-    if os.path.exists(out_path):
-        return out_path
+    todo = {a: o for a, o in outs.items() if not os.path.exists(o)}
+    if not todo:
+        return outs
+    cap = cv2.VideoCapture(path)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    if max_frames:
+        total = min(total, max_frames)
+    runner.start_video()
+    tr = {a: {'common': [], 'native': [], 'found': [], 'prev': None} for a in todo}
+    i, t0 = 0, time.time()
+    it = range(total)
+    if progress:
+        try:
+            from tqdm.auto import tqdm
+            it = tqdm(it, desc=os.path.basename(next(iter(todo.values()))), leave=False)
+        except ImportError:
+            pass
+    for _ in it:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        people = runner(frame, int(round(i * 1000.0 / fps)))
+        cps = [to_common(p, runner.name) for p in people]
+        taken = set()
+        for a, d in tr.items():
+            avail = [j for j in range(len(cps)) if j not in taken]
+            k = pick_index([cps[j] for j in avail], d['prev'], a)
+            k = None if k is None else avail[k]
+            if k is None:
+                d['common'].append(np.full((len(COMMON), 3), np.nan, np.float32)); d['native'].append(None)
+                d['found'].append(False)
+            else:
+                taken.add(k)
+                d['common'].append(cps[k]); d['native'].append(people[k]); d['found'].append(True)
+                hc = hip_center(cps[k])
+                if np.all(np.isfinite(hc)):
+                    d['prev'] = hc
+        i += 1
+    cap.release()
+    elapsed = time.time() - t0
+    for a, d in tr.items():
+        out_path = todo[a]
+        shape = next((n.shape for n in d['native'] if n is not None), (1, 3))
+        native = np.stack([n if n is not None else np.full(shape, np.nan, np.float32) for n in d['native']])
+        tmp = out_path + '.tmp.npz'   # write then rename, so a disconnect never leaves a half file "cached"
+        np.savez_compressed(tmp, common=np.stack(d['common']), native=native, found=np.array(d['found']),
+                            fps=fps, width=W, height=H, runtime_fps=i / max(elapsed, 1e-6))
+        os.replace(tmp, out_path)
+    return outs
     cap = cv2.VideoCapture(path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -212,9 +290,15 @@ def main():
     ap.add_argument('--filter', default='', help="substring filter, e.g. 'Taegeuk_3' or 'Frontal'")
     ap.add_argument('--max-videos', type=int)
     ap.add_argument('--max-frames', type=int, help='e.g. 300 for a quick smoke test')
+    ap.add_argument('--device', choices=['cpu', 'cuda', 'mps'], help='default: cuda if available, else cpu')
+    ap.add_argument('--det-every', type=int, help='run the person detector every N frames (default 1 on GPU, 5 on CPU)')
     ap.add_argument('--athlete', default='largest', choices=['largest', 'left', 'right'],
                     help='which person to track when two athletes perform side by side (as seen on screen)')
     a = ap.parse_args()
+    if a.device:
+        os.environ['POOMSCORE_DEVICE'] = a.device
+    if a.det_every:
+        os.environ['POOMSCORE_DET_EVERY'] = str(a.det_every)
     run_all(a.video_dir, a.out_dir, a.model, a.filter, a.max_videos, a.max_frames, athlete=a.athlete)
 
 

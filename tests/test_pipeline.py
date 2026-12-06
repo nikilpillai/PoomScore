@@ -99,10 +99,11 @@ def test_every_taegeuk_form_runs_clean(tmp_path, n):
 
 
 def test_slow_movement_is_not_a_forgotten_move(tmp_path):
-    # Taegeuk 6 move 10 is done slowly (~5 s): only stillness past 5 + 3 s counts as a T03 stop
-    _, log, _, _ = _run_form(tmp_path, 'taegeuk_6', stops={10: 5.5})
-    assert not [d for d in log.deductions if d.rule_id == 'T03'], log.table()
-    _, log, _, _ = _run_form(tmp_path, 'taegeuk_6', stops={10: 8.6})
+    # Taegeuk 6 move 10 is done slowly (~5 s, 4-9 s permitted): only stillness past 9 + 3 s counts as a T03 stop
+    for s in (5.5, 8.6):
+        _, log, _, _ = _run_form(tmp_path, 'taegeuk_6', stops={10: s})
+        assert not [d for d in log.deductions if d.rule_id == 'T03'], log.table()
+    _, log, _, _ = _run_form(tmp_path, 'taegeuk_6', stops={10: 12.6})
     assert [(d.rule_id, d.hold) for d in log.deductions] == [('T03', 10)], log.table()
 
 
