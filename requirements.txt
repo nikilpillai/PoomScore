@@ -8,3 +8,5 @@ tqdm>=4.66
 rtmlib>=0.0.13          # RTMPose-x Halpe26 (body + feet)
 onnxruntime>=1.17       # on a GPU machine/Colab: pip uninstall onnxruntime && pip install onnxruntime-gpu
 pytest>=8.0
+torch>=2.2               # PoomNet (poomscore/nn); Colab has it preinstalled
+scikit-learn>=1.4        # gradient-boosting baseline

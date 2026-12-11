@@ -103,6 +103,8 @@ def run(clips_csv, videos, kp_dir, out, overlay=False, skip_extract=False):
             RP.floor_diagram(SC.load_form(form), res, stem + '_floor.png')
             vid = os.path.join(videos, f'{name}.mp4')
             RP.overlay_video(kp, res, stem + '_overlay.mp4', vid if os.path.exists(vid) else None)
+        from . import diagrams as DG
+        DG.cards(log.to_dict(), stem + '_stances.png')   # expected vs measured, one panel per stance deduction
         f = FT.compute(kp, log.to_dict(), holds, SC.load_form(form), stances, MODEL)
         print(f'{name}: {form} | rule-based Accuracy {log.accuracy:.1f} | {len(log.deductions)} deductions, '
               f'{len(log.flags)} review flags')

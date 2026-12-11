@@ -1,0 +1,97 @@
+db,ring,division,gender,category,round,kind,n,margin
+Day 1,11,Under 30 [18 - 30],2,Red Belt,Round of 4 (Finals 2),individual,4,0.03000000000000025
+Day 1,11,Under 30 [18 - 30],2,Red Belt,Round of 8 (Finals 1),individual,8,0.04999999999999982
+Day 2,10,Under 50 [41 - 50],1,Black Belt,Round of 4 (Finals 2),individual,4,0.0649999999999995
+Day 2,10,Under 50 [41 - 50],1,Black Belt,Round of 8 (Finals 1),individual,8,0.16500000000000092
+Day 2,10,Under 50 [41 - 50],2,Black Belt,Round of 4 (Finals 2),individual,4,0.009999999999999787
+Day 2,10,Under 50 [41 - 50],2,Black Belt,Round of 8 (Finals 1),individual,8,0.03500000000000014
+Day 2,10,Under 50 [41 - 50],2,Red Belt,Round of 4 (Finals 2),individual,4,0.02999999999999936
+Day 2,10,Under 60 [51 - 60],1,Black Belt,Round of 4 (Finals 2),individual,4,0.13500000000000156
+Day 2,10,Under 60 [51 - 60],1,Black Belt,Round of 8 (Finals 1),individual,8,0.05000000000000071
+Day 2,10,Under 60 [51 - 60],2,Black Belt,Round of 4 (Finals 2),individual,4,0.3200000000000003
+Day 2,10,Under 60 [51 - 60],2,Black Belt,Round of 8 (Finals 1),individual,8,0.21499999999999986
+Day 2,10,Under 65 [61 - 65],2,Black Belt,Round of 4 (Finals 2),individual,4,0.25
+Day 2,10,Under 65 [61 - 65],2,Black Belt,Round of 8 (Finals 1),individual,8,0.254999999999999
+Day 2,11,Over 65 [66 & Over],1,Black Belt,Round of 4 (Finals 2),individual,4,0.15000000000000036
+Day 2,11,Over 65 [66 & Over],1,Black Belt,Round of 8 (Finals 1),individual,8,0.3049999999999997
+Day 2,11,Over 65 [66 & Over],2,Black Belt,Round of 4 (Finals 2),individual,4,0.16999999999999993
+Day 2,11,Youth [10 - 11],1,Black Belt,Round of 4 (Finals 2),individual,4,0.08500000000000085
+Day 2,11,Youth [10 - 11],1,Black Belt,Round of 8 (Finals 1),individual,8,0.0
+Day 2,11,Youth [10 - 11],1,Red Belt,Round of 4 (Finals 2),individual,4,0.3000000000000007
+Day 2,11,Youth [10 - 11],1,Red Belt,Round of 8 (Finals 1),individual,8,0.0
+Day 2,11,Youth [10 - 11],2,Black Belt,Round of 4 (Finals 2),individual,4,1.7763568394002505e-15
+Day 2,11,Youth [10 - 11],2,Black Belt,Round of 8 (Finals 1),individual,8,0.05000000000000071
+Day 2,11,Youth [10 - 11],2,Red Belt,Round of 4 (Finals 2),individual,4,0.045000000000001705
+Day 2,11,Youth [10 - 11],2,Red Belt,Round of 8 (Finals 1),individual,8,0.030000000000001137
+Day 2,9,Youth [10 - 11],1,Blue Belt,Finals,individual,8,0.1750000000000007
+Day 2,9,Youth [10 - 11],1,Blue Belt,Semi-Finals,individual,10,0.07000000000000028
+Day 2,9,Youth [10 - 11],1,Green Belt,Finals,individual,8,0.04999999999999982
+Day 2,9,Youth [10 - 11],1,Green Belt,Semi-Finals,individual,12,0.14000000000000057
+Day 2,9,Youth [10 - 11],1,Yellow Belt,Finals,individual,8,0.29999999999999893
+Day 2,9,Youth [10 - 11],1,Yellow Belt,Semi-Finals,individual,15,0.16999999999999993
+Day 2,9,Youth [10 - 11],2,Blue Belt,Finals,individual,8,0.054999999999999716
+Day 2,9,Youth [10 - 11],2,Blue Belt,Semi-Finals,individual,19,0.33999999999999986
+Day 2,9,Youth [10 - 11],2,Green Belt,Finals,individual,8,0.15000000000000036
+Day 2,9,Youth [10 - 11],2,Green Belt,Semi-Finals,individual,12,0.05999999999999961
+Day 2,9,Youth [10 - 11],2,Yellow Belt,Finals,individual,8,0.10000000000000142
+Day 3,10,Cadet [12 - 14],1,Red Belt,Round of 4 (Finals 2),individual,4,0.04499999999999993
+Day 3,10,Cadet [12 - 14],1,Red Belt,Round of 8 (Finals 1),individual,8,0.03500000000000014
+Day 3,10,Cadet [12 - 14],1,Yellow Belt,Finals,individual,8,0.20000000000000107
+Day 3,10,Cadet [12 - 14],1,Yellow Belt,Semi-Finals,individual,9,0.2699999999999996
+Day 3,10,Cadet [12 - 14],2,Green Belt,Finals,individual,8,0.28499999999999925
+Day 3,10,Cadet [12 - 14],2,Green Belt,Semi-Finals,individual,12,0.3699999999999992
+Day 3,10,Cadet [12 - 14],2,Red Belt,Round of 4 (Finals 2),individual,4,0.019999999999999574
+Day 3,10,Cadet [12 - 14],2,Red Belt,Round of 8 (Finals 1),individual,8,0.09500000000000153
+Day 3,10,Tigers [8 - 9],1,Black Belt,Round of 4 (Finals 2),individual,4,0.09999999999999964
+Day 3,10,Tigers [8 - 9],1,Black Belt,Round of 8 (Finals 1),individual,8,0.03500000000000014
+Day 3,10,Tigers [8 - 9],2,Black Belt,Round of 4 (Finals 2),individual,4,0.054999999999999716
+Day 3,10,Tigers [8 - 9],2,Black Belt,Round of 8 (Finals 1),individual,8,0.04999999999999982
+Day 3,9,Cadet [12 - 14],2,Blue Belt,Finals,individual,8,0.034999999999999254
+Day 3,9,Cadet [12 - 14],2,Blue Belt,Semi-Finals,individual,18,0.02999999999999936
+Day 3,9,Tigers [8 - 9],1,Red Belt,Round of 4 (Finals 2),individual,4,0.21999999999999975
+Day 3,9,Tigers [8 - 9],1,Yellow Belt,Finals,individual,8,0.019999999999999574
+Day 3,9,Tigers [8 - 9],1,Yellow Belt,Semi-Finals,individual,9,0.16000000000000014
+Day 3,9,Tigers [8 - 9],2,Blue Belt,Finals,individual,8,0.1349999999999998
+Day 3,9,Tigers [8 - 9],2,Blue Belt,Semi-Finals,individual,16,0.2400000000000002
+Day 3,9,Tigers [8 - 9],2,Green Belt,Finals,individual,8,0.08499999999999996
+Day 3,9,Tigers [8 - 9],2,Green Belt,Semi-Finals,individual,15,0.13999999999999968
+Day 3,9,Tigers [8 - 9],2,Red Belt,Round of 4 (Finals 2),individual,4,0.01499999999999968
+Day 3,9,Tigers [8 - 9],2,Red Belt,Round of 8 (Finals 1),individual,8,0.04500000000000082
+Day 3,9,Tigers [8 - 9],2,Yellow Belt,Finals,individual,8,0.1750000000000007
+Day 3,9,Tigers [8 - 9],2,Yellow Belt,Semi-Finals,individual,15,0.20000000000000018
+Day 3 Ring 8,8,Cadet [12 - 14],1,Blue Belt,Finals,individual,8,0.17999999999999972
+Day 3 Ring 8,8,Cadet [12 - 14],1,Blue Belt,Semi-Finals,individual,15,0.10000000000000053
+Day 3 Ring 8,8,Cadet [12 - 14],1,Green Belt,Finals,individual,8,0.125
+Day 3 Ring 8,8,Cadet [12 - 14],1,Green Belt,Semi-Finals,individual,17,0.03000000000000025
+Day 3 Ring 8,8,Dragon [6 - 7],1,Yellow Belt,Finals,individual,8,0.6650000000000009
+Day 3 Ring 8,8,Dragon [6 - 7],1,Yellow Belt,Semi-Finals,individual,7,0.0699999999999994
+Day 3 Ring 8,8,Dragon [6 - 7],2,Yellow Belt,Finals,individual,8,0.2649999999999997
+Day 3 Ring 8,8,Tigers [8 - 9],1,Blue Belt,Finals,individual,8,0.16999999999999904
+Day 3 Ring 8,8,Tigers [8 - 9],1,Blue Belt,Semi-Finals,individual,14,0.040000000000000924
+Day 3 Ring 8,8,Tigers [8 - 9],1,Green Belt,Finals,individual,7,8.881784197001252e-16
+Day 4,10,Junior [15 - 17],1,Blue Belt,Finals,individual,5,0.33499999999999996
+Day 4,10,Junior [15 - 17],1,Green Belt,Finals,individual,8,0.14999999999999947
+Day 4,10,Junior [15 - 17],1,Green Belt,Semi-Finals,individual,9,0.1299999999999999
+Day 4,10,Junior [15 - 17],1,Yellow Belt,Finals,individual,5,0.16499999999999915
+Day 4,10,Junior [15 - 17],2,Blue Belt,Finals,individual,7,0.054999999999999716
+Day 4,10,Junior [15 - 17],2,Green Belt,Finals,individual,5,0.1850000000000005
+Day 4,10,Junior [15 - 17],2,Red Belt,Round of 4 (Finals 2),individual,4,0.03000000000000025
+Day 4,10,Junior [15 - 17],2,Red Belt,Round of 8 (Finals 1),individual,8,0.07500000000000107
+Day 4,11,Junior [15 - 17],1,Black Belt,Round of 4 (Finals 2),individual,4,0.22499999999999964
+Day 4,11,Junior [15 - 17],1,Black Belt,Round of 8 (Finals 1),individual,8,0.05500000000000149
+Day 4,11,Under 30 [18 - 30],2,Black Belt,Round of 4 (Finals 2),individual,4,0.04499999999999993
+Day 4,11,Under 30 [18 - 30],2,Black Belt,Round of 8 (Finals 1),individual,8,0.05000000000000071
+Day 4,11,Under 40 [31 - 40],2,Black Belt,Round of 4 (Finals 2),individual,4,0.16999999999999993
+Day 4,11,Under 40 [31 - 40],2,Black Belt,Round of 8 (Finals 1),individual,8,0.06499999999999773
+Day 4,12,Junior [15 - 17],1,Red Belt,Round of 4 (Finals 2),individual,4,0.08499999999999996
+Day 4,12,Junior [15 - 17],1,Red Belt,Round of 8 (Finals 1),individual,8,0.034999999999999254
+Day 4,12,Junior [15 - 17],2,Black Belt,Round of 4 (Finals 2),individual,4,0.11499999999999844
+Day 4,12,Junior [15 - 17],2,Black Belt,Round of 8 (Finals 1),individual,8,0.049999999999998934
+Day 4,12,Under 30 [18 - 30],1,Black Belt,Round of 4 (Finals 2),individual,4,0.004999999999999005
+Day 4,12,Under 30 [18 - 30],1,Black Belt,Round of 8 (Finals 1),individual,8,0.14999999999999858
+Day 4,12,Under 40 [31 - 40],1,Black Belt,Round of 4 (Finals 2),individual,4,0.08500000000000085
+Day 4,12,Under 40 [31 - 40],1,Black Belt,Round of 8 (Finals 1),individual,8,0.06500000000000128
+Day 5,11,Cadet [12 - 14],2,Black Belt,Round of 4 (Finals 2),individual,4,0.02999999999999936
+Day 5,11,Cadet [12 - 14],2,Black Belt,Round of 8 (Finals 1),individual,8,0.030000000000001137
+Day 5,9,Cadet [12 - 14],1,Black Belt,Round of 4 (Finals 2),individual,4,0.16999999999999993
+Day 5,9,Cadet [12 - 14],1,Black Belt,Round of 8 (Finals 1),individual,8,0.10999999999999943
