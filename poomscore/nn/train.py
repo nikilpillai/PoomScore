@@ -148,11 +148,20 @@ def hold_table(pred, form):
     return rows
 
 
-def run_lofo(forms, view, cfg, seeds=(0,), log=print, on_fold=None):
-    """on_fold(holds_df, stops_df): called after every form, so a run that is cut short keeps finished forms."""
+def run_lofo(forms, view, cfg, seeds=(0,), log=print, on_fold=None, done=None):
+    """on_fold(holds_df, stops_df): called after every form, so a run that is cut short keeps finished forms.
+    done: (holds_df, stops_df) from an earlier cut-short run; their forms are skipped and kept."""
     forms = [subsample(f, cfg['step']) for f in forms]
     holds, stops, hist = [], [], {}
+    skip = set()
+    if done is not None:
+        holds, stops = done[0].to_dict('records'), done[1].to_dict('records')
+        skip = set(done[1].form)
+        log(f'resuming: {len(skip)} forms already done ({", ".join(sorted(skip))})')
+    model = None
     for name, train_forms, test in lofo_splits(forms):
+        if name in skip:
+            continue
         t0 = time.time()
         preds = []
         for seed in seeds:
@@ -166,7 +175,7 @@ def run_lofo(forms, view, cfg, seeds=(0,), log=print, on_fold=None):
             f'{np.mean([h["true"] == h["pred"] for h in holds]):.3f}')
         if on_fold:
             on_fold(pd.DataFrame(holds), pd.DataFrame(stops))
-    return pd.DataFrame(holds), pd.DataFrame(stops), hist, n_params(model)
+    return pd.DataFrame(holds), pd.DataFrame(stops), hist, (n_params(model) if model is not None else None)
 
 
 def main():
@@ -189,8 +198,10 @@ def main():
     def partial(h, s):      # forms finished so far; replaced by the full tables at the end
         h.to_csv(os.path.join(a.out, f'poomnet_{a.view}_holds_partial.csv'), index=False)
         s.to_csv(os.path.join(a.out, f'poomnet_{a.view}_stops_partial.csv'), index=False)
+    ph, ps = (os.path.join(a.out, f'poomnet_{a.view}_{k}_partial.csv') for k in ('holds', 'stops'))
+    done = (pd.read_csv(ph), pd.read_csv(ps)) if os.path.exists(ph) and os.path.exists(ps) else None
     holds, stops, hist, n = run_lofo(forms, a.view, cfg, tuple(range(a.seeds)),
-                                     log=lambda m: print(m, flush=True), on_fold=partial)
+                                     log=lambda m: print(m, flush=True), on_fold=partial, done=done)
     holds.to_csv(os.path.join(a.out, f'poomnet_{a.view}_holds.csv'), index=False)
     stops.to_csv(os.path.join(a.out, f'poomnet_{a.view}_stops.csv'), index=False)
     for k in ('holds', 'stops'):
