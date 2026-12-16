@@ -148,7 +148,8 @@ def hold_table(pred, form):
     return rows
 
 
-def run_lofo(forms, view, cfg, seeds=(0,), log=print):
+def run_lofo(forms, view, cfg, seeds=(0,), log=print, on_fold=None):
+    """on_fold(holds_df, stops_df): called after every form, so a run that is cut short keeps finished forms."""
     forms = [subsample(f, cfg['step']) for f in forms]
     holds, stops, hist = [], [], {}
     for name, train_forms, test in lofo_splits(forms):
@@ -161,7 +162,10 @@ def run_lofo(forms, view, cfg, seeds=(0,), log=print):
         pred = {k: np.mean([p[k] for p in preds], 0) for k in preds[0]}     # seed ensemble
         holds += hold_table(pred, test)
         stops.append({'form': name, **stop_detection(pred['phase'], test, test.fps)})
-        log(f'{name}: done in {time.time() - t0:.0f} s')
+        log(f'{name}: done in {time.time() - t0:.0f} s, running stance accuracy '
+            f'{np.mean([h["true"] == h["pred"] for h in holds]):.3f}')
+        if on_fold:
+            on_fold(pd.DataFrame(holds), pd.DataFrame(stops))
     return pd.DataFrame(holds), pd.DataFrame(stops), hist, n_params(model)
 
 
@@ -180,10 +184,19 @@ def main():
     if a.epochs:
         cfg['epochs'] = a.epochs
     forms = load_mendeley(a.kp_dir, a.holds_dir, a.checked_dir)
-    holds, stops, hist, n = run_lofo(forms, a.view, cfg, tuple(range(a.seeds)))
     os.makedirs(a.out, exist_ok=True)
+
+    def partial(h, s):      # forms finished so far; replaced by the full tables at the end
+        h.to_csv(os.path.join(a.out, f'poomnet_{a.view}_holds_partial.csv'), index=False)
+        s.to_csv(os.path.join(a.out, f'poomnet_{a.view}_stops_partial.csv'), index=False)
+    holds, stops, hist, n = run_lofo(forms, a.view, cfg, tuple(range(a.seeds)),
+                                     log=lambda m: print(m, flush=True), on_fold=partial)
     holds.to_csv(os.path.join(a.out, f'poomnet_{a.view}_holds.csv'), index=False)
     stops.to_csv(os.path.join(a.out, f'poomnet_{a.view}_stops.csv'), index=False)
+    for k in ('holds', 'stops'):
+        pp = os.path.join(a.out, f'poomnet_{a.view}_{k}_partial.csv')
+        if os.path.exists(pp):
+            os.remove(pp)
     with open(os.path.join(a.out, f'poomnet_{a.view}_run.json'), 'w') as f:
         json.dump({'cfg': cfg, 'params': n, 'history': hist}, f)
     print('stance accuracy', round((holds.true == holds.pred).mean(), 3), 'params', n)
