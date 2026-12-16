@@ -46,3 +46,18 @@ while the rules and gradient boosting use both cameras' measurements, so it is n
 comparison. One-camera length and knee-bend predictions are still worse than guessing the stance's average
 (length error 0.57 vs 0.45 foot lengths; knee 15.3 vs 9.4 degrees); width is better (0.43 vs 0.60).
 Tables: `docs/results/nn/`.
+
+## Full-size model on a Colab T4 GPU (Dec 16, all 8 forms, 151 stops)
+
+| Method | Input | Stance accuracy | Macro-F1 | Stop F1 |
+| --- | --- | --- | --- | --- |
+| Rules (today) | two cameras, measurements | 72.8% | 0.63 | (defines the stops) |
+| Gradient boosting | two cameras, measurements | 80.8% | 0.68 | n/a |
+| PoomNet small (CPU, 0.23M params) | two cameras, raw keypoints | 70.9% | 0.48 | 0.74 |
+| PoomNet full (GPU, 1.6M params) | side camera, raw keypoints | 62.9% | 0.51 | 0.63 |
+| PoomNet full (GPU, 1.6M params) | two cameras, raw keypoints | 74.8% | 0.61 | 0.73 |
+
+The full two-camera PoomNet beats the rules on stances (74.8% vs 72.8%) but not gradient boosting. Its accuracy
+is uneven by form: 95% on Taegeuk 2 and 3, 39% on Taegeuk 7. Back stance is the weak class (3 of 18 right,
+10 called walking stance). The front-camera run finished 5 of 8 forms (75.9% on those 87 stops, vs 87.4% for
+two cameras on the same forms). Tables: `docs/results/nn/gpu/`, `docs/results/nn/comparison_all8.csv`.
