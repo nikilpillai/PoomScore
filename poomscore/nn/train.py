@@ -54,7 +54,7 @@ def train_model(train_forms, view, cfg, seed=0, log=None):
         model = STGCN(n_joints=X.shape[2], n_classes=len(CLASSES), drop=cfg['drop'])
     else:
         model = PoomNet(n_joints=X.shape[2], n_classes=len(CLASSES), d=cfg['d'], depth=cfg['depth'],
-                        heads=cfg['heads'], drop=cfg['drop'], parts=cfg['parts'])
+                        heads=cfg['heads'], drop=cfg['drop'], parts=cfg['parts'], geo=cfg.get('geo', False))
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model.to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg['lr'], weight_decay=cfg['wd'])
@@ -188,6 +188,7 @@ def main():
     ap.add_argument('--checked-dir', default=None)
     ap.add_argument('--view', default='lateral', choices=['frontal', 'lateral', 'both'])
     ap.add_argument('--arch', default='poomnet', choices=['poomnet', 'stgcn'])
+    ap.add_argument('--geo', action='store_true', help='add a stance-geometry token (knee angles, foot spacing and direction)')
     ap.add_argument('--cpu', action='store_true', help='small CPU configuration (body-part tokens, 15 fps)')
     ap.add_argument('--epochs', type=int, default=None)
     ap.add_argument('--seeds', type=int, default=1)
@@ -196,8 +197,8 @@ def main():
     cfg = dict(CPU if a.cpu else DEFAULT)
     if a.epochs:
         cfg['epochs'] = a.epochs
-    cfg['arch'] = a.arch
-    tag = f'{a.arch}_{a.view}'          # file names: poomnet_both_holds.csv, stgcn_both_holds.csv, ...
+    cfg['arch'], cfg['geo'] = a.arch, a.geo
+    tag = f'{a.arch}{"geo" if a.geo else ""}_{a.view}'          # file names: poomnet_both_holds.csv, stgcn_both_holds.csv, ...
     forms = load_mendeley(a.kp_dir, a.holds_dir, a.checked_dir)
     os.makedirs(a.out, exist_ok=True)
 

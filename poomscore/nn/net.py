@@ -52,10 +52,28 @@ PARTS = [[0, 1, 2, 3, 4, 17, 18], [5, 6, 11, 12, 19], [5, 7, 9], [6, 8, 10], [11
          [14, 16], [15, 20, 22, 24], [16, 21, 23, 25]]
 
 
+def geo_features(x):
+    """Stance geometry computed from the joints themselves, per frame and camera: both knee angles, the
+    feet's spacing (x, y) and each foot's heel-to-toe direction (cos, sin). x [B, T, J, C] -> [B, T, 8 * cameras].
+    Computed inside the network, so it follows mirroring and rotation of the input automatically."""
+    out = []
+    for v in range(x.shape[2] // 26):
+        p = x[..., 26 * v:26 * (v + 1), :2]
+        def angle(a, b, c):
+            u, w = p[..., a, :] - p[..., b, :], p[..., c, :] - p[..., b, :]
+            cos = (u * w).sum(-1) / (u.norm(dim=-1) * w.norm(dim=-1) + 1e-6)
+            return torch.acos(cos.clamp(-1, 1)) / math.pi
+        foot = lambda h, t: F.normalize(p[..., t, :] - p[..., h, :] + 1e-6, dim=-1)
+        out += [angle(11, 13, 15)[..., None], angle(12, 14, 16)[..., None], p[..., 16, :] - p[..., 15, :],
+                foot(24, 20), foot(25, 21)]
+    return torch.cat(out, -1)
+
+
 class PoomNet(nn.Module):
     def __init__(self, n_joints=26, in_ch=5, n_classes=6, d=96, depth=4, heads=4, drop=0.1, n_meas=3,
-                 parts=False):
+                 parts=False, geo=False):
         super().__init__()
+        self.geo = nn.Linear(8 * (n_joints // 26), d) if geo else None
         self.parts = None
         if parts:
             views = n_joints // 26
@@ -64,6 +82,7 @@ class PoomNet(nn.Module):
             n_tokens = len(self.parts)
         else:
             n_tokens = n_joints
+        n_tokens += 1 if geo else 0
         self.embed = nn.Linear(in_ch, d)
         self.joint = nn.Parameter(torch.randn(n_tokens, d) * 0.02)
         self.blocks = nn.ModuleList([Block(d, heads, drop=drop) for _ in range(depth)])
@@ -80,6 +99,8 @@ class PoomNet(nn.Module):
             h = torch.stack([emb(x[:, :, p].flatten(2)) for emb, p in zip(self.part_embed, self.parts)], dim=2)
         else:
             h = self.embed(x)
+        if self.geo is not None:                      # one extra token per frame carrying the stance geometry
+            h = torch.cat([h, self.geo(geo_features(x))[:, :, None]], dim=2)
         h = h + self.joint[None, None] + sinusoid(T, self.d, x.device)[None, :, None]
         for blk in self.blocks:
             h = blk(h)

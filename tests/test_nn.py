@@ -76,3 +76,10 @@ def test_stgcn_shapes():
     m = N.STGCN(n_joints=52, channels=(8, 16))
     out = m(torch.randn(2, 16, 52, 5))
     assert out['stance'].shape == (2, 16, len(D.CLASSES)) and out['phase'].shape == (2, 16, 2)
+
+
+def test_geo_token():
+    m = N.PoomNet(n_joints=52, d=32, depth=1, heads=2, parts=True, geo=True)
+    assert m(torch.randn(2, 16, 52, 5))['stance'].shape == (2, 16, len(D.CLASSES))
+    g = N.geo_features(torch.randn(2, 4, 26, 5))
+    assert g.shape == (2, 4, 8) and torch.isfinite(g).all()
