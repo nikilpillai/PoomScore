@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoomScore stop checker</title>
+<meta name="claude:search" content="A labeling tool for checking taekwondo poomsae stops. It plays front and side stick-figure views of each reference form with a timeline of detected stops, and the person corrects each stop's start, end and stance, then marks it checked. Labels are saved for training a pose model; it works like a video annotation or segmentation tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FDFCF9,#0f1318);--card:light-dark(#F3F0E8,#181e26);--line:light-dark(#E2DDD1,#2a323d);--ink:light-dark(#11151C,#e9ecef);--mute:light-dark(#555C68,#9aa3ad);--blue:light-dark(#1F5FAE,#6ea3e6);--soft:light-dark(#DDE8F6,#1c3352);--warn:light-dark(#B8551A,#e48a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1{font:600 clamp(28px,4vw,40px)/1.05 Oswald,sans-serif;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:14px}
+header p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+#prog{font-weight:600}#prog small{display:block;font-weight:400;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.tabs button{flex:none}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button .ok{margin-left:6px;font-size:13px;color:var(--mute)}
+.tabs button[aria-pressed=true] .ok{color:inherit}
+</style>
+<header>
+  <div><h1>Check the stops</h1>
+  <p>Fix each stop's start and end so they match where the feet settle and leave, pick the stance actually performed, then mark it checked. Every change saves for PoomNet's training.</p></div>
+  <div id="prog">Loading…</div>
+</header>
+<div class="tabs" id="tabs"></div>
+
+<style>
+.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.view{background:var(--card);border-radius:10px;position:relative;height:clamp(220px,40vh,420px)}
+.view canvas{width:100%;height:100%;display:block}
+.view span{position:absolute;left:10px;top:6px;font-size:13px;color:var(--mute)}
+#now{position:absolute;right:10px;top:6px;font-size:13px;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.bar .grow{flex:1}
+#time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.tl{position:relative;height:52px;background:var(--card);border-radius:8px;cursor:pointer;touch-action:none;margin-bottom:6px}
+.tl i{position:absolute;top:10px;bottom:10px;border-radius:4px;border:2px solid var(--blue);background:transparent}
+.tl i.ck{background:var(--blue)}.tl i.sel{top:4px;bottom:4px;box-shadow:0 0 0 2px var(--ink)}
+.tl b{position:absolute;top:0;bottom:0;width:2px;background:var(--warn);pointer-events:none}
+.keys{font-size:13px;color:var(--mute);margin:0 0 14px}
+.keys kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:2px 5px;background:var(--card)}
+</style>
+<div class="stage">
+  <div class="view"><span>Front camera</span><canvas id="cf"></canvas></div>
+  <div class="view"><span>Side camera</span><div id="now"></div><canvas id="cl"></canvas></div>
+</div>
+<div class="bar">
+  <button id="play" class="pri">Play</button>
+  <button id="back" aria-label="Back one frame">◀</button><button id="fwd" aria-label="Forward one frame">▶</button>
+  <select id="speed" aria-label="Speed"><option value="0.5">½ speed</option><option value="1" selected>Normal</option></select>
+  <span id="time" class="grow"></span>
+  <button id="add">Add stop here</button>
+</div>
+<div class="tl" id="tl"></div>
+<p class="keys"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> one frame (<kbd>Shift</kbd> five) · <kbd>[</kbd> start here · <kbd>]</kbd> end here · <kbd>Enter</kbd> checked + next stop · click the timeline to jump</p>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.sel td{background:var(--soft)}
+tr.del td{opacity:.45;text-decoration:line-through}
+tr.del td:last-child{text-decoration:none;opacity:1}
+td select{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 6px;max-width:100%}
+td .t{font-variant-numeric:tabular-nums;white-space:nowrap}
+td button{min-height:40px;padding:0 10px}
+.ckb{font-weight:600}.ckb[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;color:var(--mute);font-size:14px}
+#csv{width:100%;min-height:120px;font:12px ui-monospace,monospace;margin-top:8px;display:none}
+</style>
+<div class="scroll">
+<table class="stack" id="tbl"><thead><tr><th>Move</th><th>Move list says</th><th>Stance performed</th><th>Start – end</th><th>Set</th><th>Status</th></tr></thead><tbody></tbody></table>
+</div>
+<div class="foot"><span id="save">Not saved yet</span><button id="copy">Copy this form as CSV</button></div>
+<textarea id="csv" readonly aria-label="CSV"></textarea>
+</div>
+
+<script>
+{
+const STANCES=['naranhi','ap_seogi','ap_gubi','dwit_gubi','beom_seogi','juchum_seogi','kkoa_seogi','oen_seogi','moa_seogi','hakdari_seogi','not a stop'];
+const NAMES={naranhi:'Naranhi (ready)',ap_seogi:'Ap seogi (walking)',ap_gubi:'Ap gubi (front)',dwit_gubi:'Dwit gubi (back)',beom_seogi:'Beom seogi (tiger)',juchum_seogi:'Juchum seogi (horse)',kkoa_seogi:'Kkoa seogi (cross)',oen_seogi:'Oen seogi',moa_seogi:'Moa seogi (feet together)',hakdari_seogi:'Hakdari (crane)','not a stop':'Not a stop'};
+const BONES=[[0,1],[0,2],[1,3],[2,4],[17,18],[18,5],[18,6],[5,7],[7,9],[6,8],[8,10],[18,19],[19,11],[19,12],[11,13],[13,15],[12,14],[14,16],[15,24],[15,20],[15,22],[24,20],[16,25],[16,21],[16,23],[25,21]];
+const LEFT=new Set([1,3,5,7,9,11,13,15,20,22,24]);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let index=[],D=null,H=[],cur=0,sel=0,playing=false,db=null,saveT=null,allDocs={},last=0,acc=0;
+
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function draw(){
+  if(!D)return;
+  for(const [id,view] of [['cf','frontal'],['cl','lateral']]){
+    const c=$(id),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;
+    if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+    const g=c.getContext('2d'),V=D.views[view],p=V.pts[cur];
+    g.clearRect(0,0,c.width,c.height);
+    const s=Math.min(c.width/V.w,c.height/V.h)*0.92,ox=(c.width-V.w*s)/2,oy=(c.height-V.h*s)/2;
+    const P=j=>p[2*j]<0?null:[ox+p[2*j]*s,oy+p[2*j+1]*s];
+    g.lineCap='round';
+    for(const [a,b] of BONES){const A=P(a),B=P(b);if(!A||!B)continue;
+      const foot=a>=15&&a!==17&&a!==18&&a!==19;
+      g.strokeStyle=LEFT.has(b)||LEFT.has(a)?css('--blue'):css('--ink');
+      g.lineWidth=(foot?5:3.5)*dpr;g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}
+    const hd=P(17)||P(0);if(hd){g.fillStyle=css('--ink');g.beginPath();g.arc(hd[0],hd[1],5*dpr,0,7);g.fill()}
+  }
+  const t=cur/D.fps,h=H.find(x=>!x.deleted&&cur>=x.start&&cur<=x.end);
+  $('time').textContent=`${t.toFixed(2)} s · frame ${cur+1} of ${D.frames}`;
+  $('now').textContent=h?`Stop: move ${h.move}`:'';
+  $('now').style.color=css('--blue');
+  timeline();
+}
+function timeline(){
+  const tl=$('tl'),n=D.frames;
+  tl.innerHTML=H.map((h,i)=>h.deleted?'':`<i class="${h.checked?'ck':''} ${i===sel?'sel':''}" style="left:${h.start/n*100}%;width:${Math.max(.4,(h.end-h.start+1)/n*100)}%"></i>`).join('')+`<b style="left:${cur/n*100}%"></b>`;
+}
+function rows(){
+  $('tbl').tBodies[0].innerHTML=H.map((h,i)=>`<tr data-i="${i}" class="${i===sel?'sel':''} ${h.deleted?'del':''}">
+  <td>${esc(h.move)}${h.added?' <small>(added)</small>':''}</td><td>${esc(NAMES[h.expected]||h.expected)}</td>
+  <td><select data-k="stance" aria-label="Stance performed">${STANCES.map(s=>`<option value="${s}" ${s===h.stance?'selected':''}>${NAMES[s]}</option>`).join('')}</select></td>
+  <td class="t">${(h.start/D.fps).toFixed(2)} – ${(h.end/D.fps).toFixed(2)} s</td>
+  <td><button data-k="start" title="Start at the current frame">Start</button> <button data-k="end" title="End at the current frame">End</button></td>
+  <td><button class="ckb" data-k="checked" aria-pressed="${!!h.checked}">${h.checked?'Checked':'Check'}</button> <button data-k="deleted">${h.deleted?'Restore':'Remove'}</button></td></tr>`).join('');
+}
+function select(i,seek=true){sel=i;if(seek&&H[i]){cur=H[i].start;}rows();draw();
+  const tr=$('tbl').querySelector(`tr[data-i="${i}"]`);tr&&tr.scrollIntoView({block:'nearest'})}
+function change(){rows();draw();progress();clearTimeout(saveT);$('save').textContent='Saving…';saveT=setTimeout(save,600)}
+async function save(){
+  if(!db){$('save').textContent='Saving is not available here: use Copy CSV and send it to Claude';return}
+  try{await db.doc('labels/'+D.form).set({form:D.form,holds:H,updated:Date.now()});allDocs[D.form]=H;$('save').textContent='Saved '+new Date().toLocaleTimeString();progress()}
+  catch(e){$('save').textContent='Could not save ('+(e.message||e)+'). Use Copy CSV.'}
+}
+function progress(){
+  let done=0,total=0;
+  for(const f of index){const hs=f.form===D?.form?H:(allDocs[f.form]||null);
+    if(hs){const live=hs.filter(h=>!h.deleted);total+=live.length;done+=live.filter(h=>h.checked).length}else total+=f.holds}
+  $('prog').innerHTML=`${done} of ${total} stops checked<small>across all 8 forms</small>`;
+  for(const b of $('tabs').children){const hs=b.dataset.f===D?.form?H:allDocs[b.dataset.f];
+    const n=hs?hs.filter(h=>!h.deleted&&h.checked).length:0,t=hs?hs.filter(h=>!h.deleted).length:+b.dataset.n;
+    b.querySelector('.ok').textContent=`${n}/${t}`}
+}
+async function load(form){
+  playing=false;$('play').textContent='Play';
+  $('time').textContent='Loading…';
+  D=await (await fetch('data/'+form+'.json')).json();
+  const saved=allDocs[form];
+  H=saved?saved.map(h=>({...h})):D.holds.map(h=>({...h,stance:h.expected,checked:false,deleted:false}));
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.f===form);
+  try{localStorage.setItem('poom-form',form)}catch(e){}
+  sel=0;cur=H[0]?H[0].start:0;rows();draw();progress();
+}
+function tick(ts){
+  if(playing&&D){acc+=(ts-last)/1000*D.fps*(+$('speed').value);const k=Math.floor(acc);if(k>0){acc-=k;cur=Math.min(D.frames-1,cur+k);if(cur===D.frames-1){playing=false;$('play').textContent='Play'}draw()}}
+  last=ts;requestAnimationFrame(tick);
+}
+function step(n){cur=Math.max(0,Math.min(D.frames-1,cur+n));draw()}
+function setEdge(k){const h=H[sel];if(!h)return;if(k==='start'){h.start=Math.min(cur,h.end)}else{h.end=Math.max(cur,h.start)}change()}
+
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';acc=0};
+$('back').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);
+$('add').onclick=()=>{const id=Math.max(-1,...H.map(h=>h.id))+1;
+  H.push({id,move:'new',expected:'',rules:'',stance:'ap_seogi',start:cur,end:Math.min(D.frames-1,cur+8),checked:false,deleted:false,added:true});
+  H.sort((a,b)=>a.start-b.start);sel=H.findIndex(h=>h.id===id);change()};
+const seekTl=e=>{const r=$('tl').getBoundingClientRect();cur=Math.max(0,Math.min(D.frames-1,Math.round((e.clientX-r.left)/r.width*(D.frames-1))));
+  const i=H.findIndex(h=>!h.deleted&&cur>=h.start&&cur<=h.end);if(i>=0&&i!==sel){sel=i;rows()}draw()};
+$('tl').addEventListener('pointerdown',e=>{seekTl(e);$('tl').setPointerCapture(e.pointerId)});
+$('tl').addEventListener('pointermove',e=>{if(e.buttons)seekTl(e)});
+$('tbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i,k=e.target.dataset?.k;
+  if(e.target.tagName==='SELECT')return;
+  if(k==='start'||k==='end'){sel=i;setEdge(k)}
+  else if(k==='checked'){H[i].checked=!H[i].checked;sel=i;change()}
+  else if(k==='deleted'){H[i].deleted=!H[i].deleted;sel=i;change()}
+  else select(i)});
+$('tbl').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;H[+tr.dataset.i].stance=e.target.value;change()});
+document.addEventListener('keydown',e=>{if(!D||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return;
+  if(e.key===' '){e.preventDefault();$('play').click()}
+  else if(e.key==='ArrowLeft'){e.preventDefault();step(e.shiftKey?-5:-1)}
+  else if(e.key==='ArrowRight'){e.preventDefault();step(e.shiftKey?5:1)}
+  else if(e.key==='['){setEdge('start')}else if(e.key===']'){setEdge('end')}
+  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(H[sel]){H[sel].checked=true;change();let j=sel+1;while(H[j]&&H[j].deleted)j++;if(H[j])select(j)}}});
+$('copy').onclick=async()=>{
+  const lines=['form,id,move,start_s,end_s,stance,move_list_stance,checked,removed,added',...H.map(h=>[D.form,h.id,h.move,(h.start/D.fps).toFixed(3),(h.end/D.fps).toFixed(3),h.stance,h.expected,h.checked,h.deleted,!!h.added].join(','))].join('\n');
+  const ta=$('csv');ta.value=lines;ta.style.display='block';
+  try{await navigator.clipboard.writeText(lines);$('copy').textContent='Copied'}catch(e){ta.select();$('copy').textContent='Select the text below and copy it'}};
+new ResizeObserver(draw).observe($('cf'));
+requestAnimationFrame(tick);
+
+(async()=>{
+  index=await (await fetch('data/index.json')).json();
+  $('tabs').innerHTML=index.map(f=>`<button data-f="${f.form}" data-n="${f.holds}" aria-pressed="false">Taegeuk ${f.form.split('_')[1]}<span class="ok"></span></button>`).join('');
+  $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)load(b.dataset.f)};
+  let first=index[0].form;try{first=localStorage.getItem('poom-form')||first}catch(e){}
+  await load(first);
+  if(!window.claude?.use){$('save').textContent='Saving is not available here: use Copy CSV and send it to Claude';return}
+  const timer=setTimeout(()=>{if(!db)$('save').textContent='Saving is not connected yet…'},10000);
+  try{db=await window.claude.use('db')}catch(e){db=null}
+  clearTimeout(timer);
+  if(!db){$('save').textContent='Saving is not available here: use Copy CSV and send it to Claude';return}
+  db.collection('labels').onSnapshot(snap=>{
+    if(snap.metadata?.fromCache&&!snap.docs.length)return;
+    const before=allDocs[D.form];
+    for(const d of snap.docs){const v=d.data();if(v&&v.form&&Array.isArray(v.holds))allDocs[v.form]=v.holds}
+    if(!before&&allDocs[D.form]&&!H.some(h=>h.checked||h.added)){H=allDocs[D.form].map(h=>({...h}));rows();draw()}
+    progress();$('save').textContent=allDocs[D.form]?'Saved labels loaded':'Not saved yet';
+  },()=>{});
+})();
+}
+</script>
+</body>
+</html>

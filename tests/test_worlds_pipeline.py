@@ -138,3 +138,13 @@ def test_injected_short_stance_is_caught_and_video_renders(tmp_path):
     assert any(d.hold == h['hold'] and d.rule_id in ('S01', 'S02') for d in log.deductions), log.table()
     out = RP.demo_video(str(tmp_path / 'F2.npz'), str(tmp_path / 'L2.npz'), log.to_dict(), str(tmp_path / 'demo.mp4'))
     assert os.path.getsize(out) > 10_000
+
+
+def test_stance_diagrams(tmp_path):
+    """Task 8: the stance reference sheet and expected-vs-measured cards render."""
+    from poomscore import diagrams as DG
+    assert os.path.getsize(DG.sheet(str(tmp_path / 'sheet.png'))) > 20_000
+    res = {'deductions': [{'rule_id': 'S01', 'points': 0.1, 'moves': [8], 'timestamp': '0:10.87',
+                           'note': 'ap_gubi length 2.1 foot lengths (range 3.3-4.8)', 'measured': {'length_fl': 2.1}}]}
+    assert os.path.getsize(DG.cards(res, str(tmp_path / 'cards.png'))) > 10_000
+    assert DG.cards({'deductions': []}, str(tmp_path / 'none.png')) is None
