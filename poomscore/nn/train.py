@@ -20,7 +20,7 @@ import torch
 
 from .augment import augment
 from .data import CLASSES, MEAS, MEAS_SCALE, load_mendeley, lofo_splits, subsample, windows
-from .net import PoomNet, loss_fn, n_params
+from .net import STGCN, PoomNet, loss_fn, n_params
 
 # GPU defaults (Colab). CPU = smaller model on body-part tokens at 15 fps, for runs in the cloud workspace.
 DEFAULT = dict(size=64, stride=16, step=1, d=128, depth=6, heads=4, drop=0.1, epochs=40, batch=32, lr=1e-3,
@@ -50,8 +50,11 @@ def train_model(train_forms, view, cfg, seed=0, log=None):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     X, P, S, M = make_windows(train_forms, view, cfg['size'], cfg['stride'])
-    model = PoomNet(n_joints=X.shape[2], n_classes=len(CLASSES), d=cfg['d'], depth=cfg['depth'],
-                    heads=cfg['heads'], drop=cfg['drop'], parts=cfg['parts'])
+    if cfg.get('arch', 'poomnet') == 'stgcn':
+        model = STGCN(n_joints=X.shape[2], n_classes=len(CLASSES), drop=cfg['drop'])
+    else:
+        model = PoomNet(n_joints=X.shape[2], n_classes=len(CLASSES), d=cfg['d'], depth=cfg['depth'],
+                        heads=cfg['heads'], drop=cfg['drop'], parts=cfg['parts'])
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model.to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg['lr'], weight_decay=cfg['wd'])
@@ -184,6 +187,7 @@ def main():
     ap.add_argument('--holds-dir', required=True)
     ap.add_argument('--checked-dir', default=None)
     ap.add_argument('--view', default='lateral', choices=['frontal', 'lateral', 'both'])
+    ap.add_argument('--arch', default='poomnet', choices=['poomnet', 'stgcn'])
     ap.add_argument('--cpu', action='store_true', help='small CPU configuration (body-part tokens, 15 fps)')
     ap.add_argument('--epochs', type=int, default=None)
     ap.add_argument('--seeds', type=int, default=1)
@@ -192,23 +196,25 @@ def main():
     cfg = dict(CPU if a.cpu else DEFAULT)
     if a.epochs:
         cfg['epochs'] = a.epochs
+    cfg['arch'] = a.arch
+    tag = f'{a.arch}_{a.view}'          # file names: poomnet_both_holds.csv, stgcn_both_holds.csv, ...
     forms = load_mendeley(a.kp_dir, a.holds_dir, a.checked_dir)
     os.makedirs(a.out, exist_ok=True)
 
     def partial(h, s):      # forms finished so far; replaced by the full tables at the end
-        h.to_csv(os.path.join(a.out, f'poomnet_{a.view}_holds_partial.csv'), index=False)
-        s.to_csv(os.path.join(a.out, f'poomnet_{a.view}_stops_partial.csv'), index=False)
-    ph, ps = (os.path.join(a.out, f'poomnet_{a.view}_{k}_partial.csv') for k in ('holds', 'stops'))
+        h.to_csv(os.path.join(a.out, f'{tag}_holds_partial.csv'), index=False)
+        s.to_csv(os.path.join(a.out, f'{tag}_stops_partial.csv'), index=False)
+    ph, ps = (os.path.join(a.out, f'{tag}_{k}_partial.csv') for k in ('holds', 'stops'))
     done = (pd.read_csv(ph), pd.read_csv(ps)) if os.path.exists(ph) and os.path.exists(ps) else None
     holds, stops, hist, n = run_lofo(forms, a.view, cfg, tuple(range(a.seeds)),
                                      log=lambda m: print(m, flush=True), on_fold=partial, done=done)
-    holds.to_csv(os.path.join(a.out, f'poomnet_{a.view}_holds.csv'), index=False)
-    stops.to_csv(os.path.join(a.out, f'poomnet_{a.view}_stops.csv'), index=False)
+    holds.to_csv(os.path.join(a.out, f'{tag}_holds.csv'), index=False)
+    stops.to_csv(os.path.join(a.out, f'{tag}_stops.csv'), index=False)
     for k in ('holds', 'stops'):
-        pp = os.path.join(a.out, f'poomnet_{a.view}_{k}_partial.csv')
+        pp = os.path.join(a.out, f'{tag}_{k}_partial.csv')
         if os.path.exists(pp):
             os.remove(pp)
-    with open(os.path.join(a.out, f'poomnet_{a.view}_run.json'), 'w') as f:
+    with open(os.path.join(a.out, f'{tag}_run.json'), 'w') as f:
         json.dump({'cfg': cfg, 'params': n, 'history': hist}, f)
     print('stance accuracy', round((holds.true == holds.pred).mean(), 3), 'params', n)
 

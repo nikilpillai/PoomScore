@@ -105,3 +105,58 @@ def loss_fn(out, phase, stance, meas, class_w=None, w_meas=0.5):
     m = torch.isfinite(meas)
     lm = (F.smooth_l1_loss(out['meas'][m], meas[m], beta=0.1) if m.any() else out['meas'].sum() * 0)
     return lp + ls + w_meas * lm, {'phase': lp.item(), 'stance': ls.item(), 'meas': lm.item()}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# ST-GCN: the standard skeleton network (Yan, Xiong & Lin 2018), used as the second neural network to compare with.
+# Each layer mixes every joint with its neighbours along the bones (graph convolution), then mixes each joint
+# with itself across nearby frames (a temporal convolution, kernel 9).
+
+HALPE_BONES = [(0, 1), (0, 2), (1, 3), (2, 4), (17, 18), (18, 5), (18, 6), (5, 7), (7, 9), (6, 8), (8, 10), (18, 19),
+               (19, 11), (19, 12), (11, 13), (13, 15), (12, 14), (14, 16), (15, 24), (15, 20), (15, 22), (24, 20),
+               (16, 25), (16, 21), (16, 23), (25, 21), (0, 17), (0, 18)]
+
+
+def skeleton_adjacency(n_joints):
+    """Normalised adjacency with self-loops, D^-1/2 (A + I) D^-1/2; two cameras = two skeletons, not linked."""
+    A = torch.eye(n_joints)
+    for v in range(n_joints // 26):
+        for a, b in HALPE_BONES:
+            A[a + 26 * v, b + 26 * v] = A[b + 26 * v, a + 26 * v] = 1
+    d = A.sum(1).rsqrt()
+    return d[:, None] * A * d[None, :]
+
+
+class GCNBlock(nn.Module):
+    def __init__(self, cin, cout, A, kt=9, drop=0.1):
+        super().__init__()
+        self.register_buffer('A', A)
+        self.edge = nn.Parameter(torch.ones_like(A))          # learned importance of each bone (as in ST-GCN)
+        self.gcn = nn.Linear(cin, cout)
+        self.tcn = nn.Sequential(nn.BatchNorm2d(cout), nn.ReLU(), nn.Conv2d(cout, cout, (kt, 1), padding=(kt // 2, 0)),
+                                 nn.BatchNorm2d(cout), nn.Dropout(drop))
+        self.res = nn.Identity() if cin == cout else nn.Linear(cin, cout)
+
+    def forward(self, h):                                       # h [B, T, J, C]
+        g = torch.einsum('ij,btjc->btic', self.A * self.edge, self.gcn(h))
+        g = self.tcn(g.permute(0, 3, 1, 2)).permute(0, 2, 3, 1)  # conv over time: [B, C, T, J]
+        return F.relu(g + self.res(h))
+
+
+class STGCN(nn.Module):
+    def __init__(self, n_joints=26, in_ch=5, n_classes=6, channels=(64, 64, 128, 128, 256), drop=0.1, n_meas=3, **_):
+        super().__init__()
+        A = skeleton_adjacency(n_joints)
+        self.bn = nn.BatchNorm1d(n_joints * in_ch)
+        chans = (in_ch,) + tuple(channels)
+        self.blocks = nn.ModuleList([GCNBlock(a, b, A, drop=drop) for a, b in zip(chans[:-1], chans[1:])])
+        d = channels[-1]
+        self.phase, self.stance, self.meas = nn.Linear(d, 2), nn.Linear(d, n_classes), nn.Linear(d, n_meas)
+
+    def forward(self, x):
+        B, T, J, C = x.shape
+        h = self.bn(x.reshape(B * T, J * C)).reshape(B, T, J, C)
+        for blk in self.blocks:
+            h = blk(h)
+        f = h.mean(2)                                           # average over joints -> one vector per frame
+        return {'phase': self.phase(f), 'stance': self.stance(f), 'meas': self.meas(f), 'feat': f}

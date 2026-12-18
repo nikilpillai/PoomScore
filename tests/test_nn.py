@@ -70,3 +70,9 @@ def test_perfect_phase_finds_every_stop():
 def test_subsample_keeps_labels_aligned():
     f = D.subsample(fake_form(), 2)
     assert f.T == 100 and f.fps == 15.0 and (f.hold >= 0).sum() == (f.phase == 1).sum()
+
+
+def test_stgcn_shapes():
+    m = N.STGCN(n_joints=52, channels=(8, 16))
+    out = m(torch.randn(2, 16, 52, 5))
+    assert out['stance'].shape == (2, 16, len(D.CLASSES)) and out['phase'].shape == (2, 16, 2)
